@@ -13,6 +13,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -132,27 +133,101 @@ run(git, ['push', 'origin', `v${next}`]);
 
 const notesFile = path.join(os.tmpdir(), `mobdi-release-${next}.md`);
 fs.writeFileSync(notesFile, `Mobdi ${next}\n\n${notes}\n`);
-let releaseExists = false;
-try {
-  capture(gh, ['release', 'view', `v${next}`]);
-  releaseExists = true;
-} catch {
-  releaseExists = false;
+const releaseApi = `repos/medosheta1985/mobdi/releases/tags/v${next}`;
+const assetName = path.basename(installer);
+
+const readRelease = () => {
+  try {
+    return JSON.parse(capture(gh, ['api', releaseApi]));
+  } catch {
+    return null;
+  }
+};
+
+let release = readRelease();
+if (!release) {
+  console.log('\nإنشاء إصدار GitHub...');
+  run(gh, ['release', 'create', `v${next}`, '--title', `Mobdi ${next}`, '--notes-file', notesFile, '--latest']);
+  release = readRelease();
+}
+if (!release) {
+  console.error('✖ تعذّر إنشاء الإصدار على GitHub.');
+  process.exit(1);
 }
 
-if (releaseExists) {
-  run(gh, ['release', 'upload', `v${next}`, installer, '--clobber']);
-} else {
-  run(gh, [
-    'release',
-    'create',
-    `v${next}`,
-    installer,
-    '--title',
-    `Mobdi ${next}`,
-    '--notes-file',
-    notesFile,
-    '--latest',
-  ]);
+// A retried run may find the previous upload attached: replace it.
+for (const asset of release.assets ?? []) {
+  if (asset.name !== assetName) continue;
+  try {
+    capture(gh, ['api', '-X', 'DELETE', `repos/medosheta1985/mobdi/releases/assets/${asset.id}`]);
+  } catch {
+    /* it may already be gone */
+  }
 }
-console.log(`\n✔ Release v${next} is live: https://github.com/medosheta1985/mobdi/releases/tag/v${next}`);
+
+/** Uploads the installer with a live percentage (gh's own bar is not enough). */
+function uploadWithProgress(releaseId) {
+  const size = fs.statSync(installer).size;
+  const token = capture(gh, ['auth', 'token']);
+  console.log(`\nرفع المثبّت إلى GitHub  (${(size / 1048576).toFixed(1)} MB)...`);
+  return new Promise((resolve, reject) => {
+    const request = https.request(
+      {
+        hostname: 'uploads.github.com',
+        path: `/repos/medosheta1985/mobdi/releases/${releaseId}/assets?name=${encodeURIComponent(assetName)}`,
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'User-Agent': 'Mobdi-Publisher',
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': size,
+        },
+      },
+      (response) => {
+        let body = '';
+        response.on('data', (chunk) => {
+          body += chunk;
+        });
+        response.on('end', () => {
+          if (response.statusCode && response.statusCode >= 200 && response.statusCode < 300) resolve();
+          else reject(new Error(`HTTP ${response.statusCode}: ${body.slice(0, 300)}`));
+        });
+      },
+    );
+    request.on('error', reject);
+    let sent = 0;
+    let lastPercent = -1;
+    const stream = fs.createReadStream(installer);
+    stream.on('data', (chunk) => {
+      sent += chunk.length;
+      const percent = Math.min(100, Math.floor((sent / size) * 100));
+      if (percent >= lastPercent + 2 || percent === 100) {
+        lastPercent = percent;
+        console.log(
+          `  الرفع: ${String(percent).padStart(3)}%   (${(sent / 1048576).toFixed(1)} / ${(size / 1048576).toFixed(1)} MB)`,
+        );
+      }
+    });
+    stream.on('error', reject);
+    stream.pipe(request);
+  });
+}
+
+try {
+  await uploadWithProgress(release.id);
+} catch (error) {
+  console.error(
+    `\nتعذّر الرفع المباشر (${error instanceof Error ? error.message : String(error)}). سأجرب رفع gh...`,
+  );
+  run(gh, ['release', 'upload', `v${next}`, installer, '--clobber']);
+}
+
+const live = readRelease();
+const asset = live?.assets?.find((item) => item.name === assetName);
+console.log(
+  asset?.size
+    ? `\n✔ اكتمل رفع الملف: ${assetName} (${(asset.size / 1048576).toFixed(1)} MB)`
+    : `\n✔ اكتمل رفع الملف: ${assetName}`,
+);
+console.log(`✔ Release v${next} is live: https://github.com/medosheta1985/mobdi/releases/tag/v${next}`);
