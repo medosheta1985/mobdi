@@ -2056,25 +2056,34 @@ select.input {
   opacity: 0.65;
 }
 
-/* Sidebar queue actions (add / delete the selected queue). */
+/* Sidebar queue actions: delete the selected custom queue. */
 .sb-head-actions {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.sb-add.sb-del {
+.sb-action {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 7px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  font-size: 11px;
   color: #ffb7c3;
-  border-color: rgba(244, 63, 94, 0.38);
+  border: 1px solid rgba(244, 63, 94, 0.34);
   background: rgba(244, 63, 94, 0.08);
+  transition: 0.15s;
 }
 
-.sb-add.sb-del:hover:not(:disabled) {
+.sb-action:hover:not(:disabled) {
   color: #ffffff;
-  background: rgba(244, 63, 94, 0.28);
+  background: rgba(244, 63, 94, 0.26);
+  box-shadow: 0 0 16px -8px rgba(244, 63, 94, 0.9);
 }
 
-.sb-add.sb-del:disabled {
+.sb-action:disabled {
   opacity: 0.35;
   cursor: default;
 }

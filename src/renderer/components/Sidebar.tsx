@@ -154,27 +154,15 @@ export function Sidebar({
       <div className="sb-sep" />
       <div className="sb-head sb-head-action">
         <span>{t('sidebar.queue')}</span>
-        <div className="sb-head-actions">
-          <button
-            type="button"
-            className="sb-add"
-            title={t('sidebar.addQueue')}
-            aria-label={t('sidebar.addQueue')}
-            onClick={onAddQueue}
-          >
-            <PlusIcon size={13} />
-          </button>
-          <button
-            type="button"
-            className="sb-add sb-del"
-            title={t('sidebar.deleteQueue')}
-            aria-label={t('sidebar.deleteQueue')}
-            disabled={!canDeleteQueue}
-            onClick={onDeleteQueue}
-          >
-            <TrashIcon size={13} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="sb-add"
+          title={t('sidebar.addQueue')}
+          aria-label={t('sidebar.addQueue')}
+          onClick={onAddQueue}
+        >
+          <PlusIcon size={13} />
+        </button>
       </div>
       {queueEntries.map((queue) => (
         <button
@@ -189,6 +177,16 @@ export function Sidebar({
           <span className="sb-count">{queue.count}</span>
         </button>
       ))}
+      <button
+        type="button"
+        className="sb-action"
+        disabled={!canDeleteQueue}
+        onClick={onDeleteQueue}
+        title={t('sidebar.deleteQueue')}
+      >
+        <TrashIcon size={12} />
+        <span>{t('sidebar.deleteQueue')}</span>
+      </button>
     </aside>
   );
 }
