@@ -1,0 +1,1210 @@
+/* BitTorrent window: self-contained so it can carry its own dark/light palette
+   without touching the download manager's tokens. The accent is the teal of the
+   toolbar's Torrents button. */
+
+body.window-torrent {
+  margin: 0;
+  overflow: hidden;
+  background: #05060f;
+  color: #e8ecf4;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
+body.window-torrent #root {
+  height: 100vh;
+}
+
+.tr-app {
+  --bg: #080b16;
+  --panel: #0d1220;
+  --panel-2: #111827;
+  --raised: #151d2e;
+  --line: #1f2a3d;
+  --text: #e8ecf4;
+  --muted: #8593ab;
+  --accent: #2dd4bf;
+  --accent-weak: rgba(45, 212, 191, 0.16);
+  --down: #38bdf8;
+  --up: #a78bfa;
+  --danger: #f87171;
+  --ok: #34d399;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.tr-app.tr-light {
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --panel-2: #f0f3f9;
+  --raised: #e7ecf5;
+  --line: #d7deea;
+  --text: #17202f;
+  --muted: #64748b;
+  --accent: #0d9488;
+  --accent-weak: rgba(13, 148, 136, 0.12);
+  --down: #0284c7;
+  --up: #7c3aed;
+  --danger: #dc2626;
+  --ok: #059669;
+}
+
+.tr-app *,
+.tr-app *::before,
+.tr-app *::after {
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------- title bar */
+
+.tr-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding-inline-start: 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  user-select: none;
+  flex: none;
+}
+
+.tr-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.tr-logo {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, var(--accent), #0ea5e9);
+}
+
+.tr-engine {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.tr-engine.on {
+  color: var(--ok);
+}
+
+.tr-window-buttons {
+  display: flex;
+  height: 100%;
+  -webkit-app-region: no-drag;
+}
+
+.tr-win {
+  width: 44px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.tr-win:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.tr-win.close:hover {
+  background: #e11d48;
+  color: #fff;
+}
+
+/* ----------------------------------------------------------------- toolbar */
+
+.tr-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  flex: none;
+}
+
+.tr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tr-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tr-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tr-btn.primary {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tr-btn.icon {
+  padding: 0 8px;
+}
+
+.tr-btn.tiny {
+  height: 24px;
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+.tr-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tr-btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.tr-ico {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tr-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+  margin: 0 4px;
+}
+
+.tr-grow {
+  flex: 1;
+}
+
+.tr-search {
+  height: 30px;
+  width: 190px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.tr-app input:focus,
+.tr-app select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Column picker and the context menu share the popover look. */
+.tr-columns {
+  position: relative;
+}
+
+.tr-menu {
+  position: absolute;
+  z-index: 40;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tr-menu.columns {
+  top: 34px;
+  inset-inline-start: 0;
+}
+
+.tr-menu label,
+.tr-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tr-menu label:hover,
+.tr-menu button:hover {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.tr-menu button.danger {
+  color: var(--danger);
+}
+
+.tr-menu .tr-menu-sub {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tr-menu .tr-menu-sub > span {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tr-menu.context {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+/* ---------------------------------------------------------------- filters */
+
+.tr-filters {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  overflow-x: auto;
+}
+
+.tr-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tr-filter:hover {
+  color: var(--text);
+}
+
+.tr-filter.active {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tr-filter .count {
+  font-size: 10px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ table */
+
+.tr-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.tr-table-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tr-head,
+.tr-row {
+  display: grid;
+  align-items: center;
+  min-width: max-content;
+}
+
+.tr-head {
+  height: 30px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  flex: none;
+}
+
+.tr-th {
+  position: relative;
+  padding: 0 10px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tr-th.num {
+  justify-content: flex-end;
+}
+
+.tr-th:hover {
+  color: var(--text);
+}
+
+.tr-sort {
+  font-size: 8px;
+  color: var(--accent);
+}
+
+.tr-resize {
+  position: absolute;
+  inset-inline-end: -2px;
+  top: 4px;
+  bottom: 4px;
+  width: 9px;
+  cursor: col-resize;
+  z-index: 2;
+}
+
+.tr-resize:hover {
+  background: var(--accent);
+  opacity: 0.5;
+}
+
+.tr-rows {
+  overflow: auto;
+  flex: 1;
+}
+
+.tr-row {
+  height: 34px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  font-size: 12px;
+  cursor: default;
+}
+
+.tr-row:hover {
+  background: var(--panel);
+}
+
+.tr-row.selected {
+  background: var(--accent-weak);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+[dir='rtl'] .tr-row.selected {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+.tr-row.checked:not(.selected) {
+  background: color-mix(in srgb, var(--accent-weak) 60%, transparent);
+}
+
+.tr-td {
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-td.num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.tr-td.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tr-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--muted);
+}
+
+.tr-dot.downloading,
+.tr-dot.checking {
+  background: var(--down);
+}
+
+.tr-dot.seeding {
+  background: var(--ok);
+}
+
+.tr-dot.complete {
+  background: var(--accent);
+}
+
+.tr-dot.error {
+  background: var(--danger);
+}
+
+.tr-td.status {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tr-td.status.downloading,
+.tr-td.status.checking {
+  color: var(--down);
+}
+
+.tr-td.status.seeding {
+  color: var(--ok);
+}
+
+.tr-td.status.error {
+  color: var(--danger);
+}
+
+.tr-td.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.tr-bar {
+  display: block;
+  height: 6px;
+  flex: 1;
+  min-width: 40px;
+  border-radius: 999px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.tr-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--down));
+  transition: width 0.25s ease;
+}
+
+.tr-td.progress > span:last-child {
+  font-size: 11px;
+  min-width: 40px;
+  text-align: end;
+}
+
+.tr-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------- details panel */
+
+.tr-panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+
+.tr-panel.collapsed {
+  height: 44px;
+}
+
+.tr-panel-grip {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 5px;
+  cursor: row-resize;
+  z-index: 3;
+}
+
+.tr-panel-grip:hover {
+  background: var(--accent);
+  opacity: 0.35;
+}
+
+.tr-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.tr-tab {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tr-tab.active {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.tr-panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 14px;
+  min-height: 0;
+}
+
+.tr-muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tr-general {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.tr-general dl {
+  display: grid;
+  grid-template-columns: max-content minmax(160px, 1fr);
+  gap: 4px 18px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.tr-general dt {
+  color: var(--muted);
+}
+
+.tr-general dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mono {
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+}
+
+/* The reason aria2 gave up on a torrent, shown verbatim. */
+.tr-error-text {
+  color: var(--danger);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tr-general-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tr-files,
+.tr-peers,
+.tr-trackers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.tr-files-head,
+.tr-file {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 90px 190px 100px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.tr-files-head,
+.tr-peers-head,
+.tr-trackers-head {
+  color: var(--muted);
+  font-size: 11px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tr-files-list {
+  max-height: 170px;
+  overflow: auto;
+}
+
+.tr-file label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.tr-file label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-file-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tr-file select,
+.tr-app .tr-field input,
+.tr-inline input {
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.tr-files-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.tr-peers-head,
+.tr-peer {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.4fr) 90px 90px 90px 70px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.tr-peer .seed {
+  color: var(--ok);
+}
+
+.tr-trackers-head,
+.tr-tracker {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 90px 70px 82px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.tr-tracker span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-tracker-status {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.tr-tracker-add {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.tr-tracker-add input {
+  flex: 1;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+  direction: ltr;
+}
+
+.tr-tracker-list {
+  max-height: 120px;
+  overflow: auto;
+  color: var(--muted);
+  padding-inline-start: 18px;
+}
+
+.tr-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+}
+
+.tr-chart-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tr-chart-legend .down::before,
+.tr-chart-legend .up::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-inline-end: 5px;
+}
+
+.tr-chart-legend .down::before {
+  background: var(--down);
+}
+
+.tr-chart-legend .up::before {
+  background: var(--up);
+}
+
+.tr-chart-legend .max {
+  margin-inline-start: auto;
+}
+
+.tr-chart svg {
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+}
+
+.tr-chart .grid {
+  stroke: var(--line);
+  stroke-width: 0.6;
+  stroke-dasharray: 4 6;
+}
+
+.tr-chart polyline.area {
+  fill: none;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.tr-chart polyline.down {
+  stroke: var(--down);
+}
+
+.tr-chart polyline.up {
+  stroke: var(--up);
+}
+
+/* --------------------------------------------------------------- statusbar */
+
+.tr-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 28px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ modals */
+
+.tr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 15, 0.66);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 80;
+  padding: 20px;
+}
+
+.tr-modal {
+  width: min(680px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 30px 80px rgba(2, 6, 23, 0.6);
+}
+
+.tr-modal.small {
+  width: min(440px, 94vw);
+}
+
+.tr-modal.settings {
+  width: min(820px, 96vw);
+}
+
+.tr-modal h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.tr-chip {
+  align-self: flex-start;
+  margin: 0;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.tr-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tr-inline input {
+  flex: 1;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.tr-inline.toggles {
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.tr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tr-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tr-switch {
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tr-switch > span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.16s ease;
+}
+
+.tr-switch.on {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+}
+
+.tr-switch.on > span {
+  background: var(--accent);
+  transform: translateX(14px);
+}
+
+[dir='rtl'] .tr-switch.on > span {
+  transform: translateX(-14px);
+}
+
+.tr-preview {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tr-preview-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.tr-preview-head span {
+  color: var(--muted);
+}
+
+.tr-preview-files {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.tr-preview-files-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tr-preview-files-head label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.tr-preview-file-list {
+  max-height: 150px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  padding-top: 4px;
+}
+
+.tr-preview-file-list label {
+  display: grid;
+  grid-template-columns: 18px minmax(120px, 1fr) 80px;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.tr-preview-file-list label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-preview details summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tr-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.tr-dup {
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.tr-dup p {
+  margin: 0;
+}
+
+.tr-dup p:first-child {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tr-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.tr-settings {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 14px;
+  min-height: 300px;
+}
+
+.tr-settings nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tr-settings nav button {
+  text-align: start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tr-settings nav button.active {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.tr-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-inline-end: 4px;
+}
+
+.tr-settings-body input[type='number'] {
+  width: 160px;
+}
+
+.tr-segment {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tr-segment button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  border-inline-end: 1px solid var(--line);
+}
+
+.tr-segment button:last-child {
+  border-inline-end: 0;
+}
+
+.tr-segment button.active {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.tr-notice,
+.tr-offline {
+  position: fixed;
+  bottom: 40px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.5);
+  z-index: 90;
+}
+
+.tr-offline {
+  bottom: 12px;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.tr-app ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.tr-app ::-webkit-scrollbar-thumb {
+  background: var(--raised);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.tr-app ::-webkit-scrollbar-track {
+  background: transparent;
+}

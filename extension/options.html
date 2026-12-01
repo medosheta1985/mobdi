@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mobdi — Browser integration</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 28px;
+        font-family: "Segoe UI", Tahoma, sans-serif;
+        background: radial-gradient(circle at 20% 0%, #0b1a2f, #05060f 55%);
+        color: #e9f6ff; min-height: 100vh;
+      }
+      main { max-width: 680px; margin: 0 auto; background: rgba(10, 18, 34, .82); border: 1px solid rgba(0, 229, 255, .22); border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+      h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .3px; }
+      h1 span { color: #00e5ff; }
+      p.hint { color: #8aa8c2; font-size: 12px; margin: 0 0 18px; }
+      label { display: block; font-size: 12px; color: #9fc2da; margin: 14px 0 5px; }
+      input[type="text"], input[type="password"], select { width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid rgba(120,200,255,.25); background: rgba(4,8,18,.9); color: #e9f6ff; font: inherit; font-size: 12.5px; }
+      select { width: auto; min-width: 160px; }
+      .check { display: flex; align-items: center; gap: 9px; margin: 14px 0; font-size: 12.5px; color: #cfe9ff; }
+      .check input { width: 16px; height: 16px; accent-color: #00e5ff; }
+      .row { display: flex; gap: 10px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
+      button { font: inherit; font-size: 12.5px; font-weight: 600; padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(0,229,255,.5); background: linear-gradient(120deg, #00e5ff, #7b5cff); color: #031018; cursor: pointer; }
+      button.ghost { background: rgba(12,22,40,.8); color: #bfe9ff; }
+      .status { margin-top: 14px; font-size: 12px; color: #8fd8ff; min-height: 18px; }
+      .health { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 9px 13px; border-radius: 11px; font-size: 12.5px; border: 1px solid rgba(120,200,255,.22); background: rgba(6,12,24,.75); color: #cfe9ff; }
+      .health .dot { width: 9px; height: 9px; border-radius: 50%; background: #8aa8c2; flex: none; box-shadow: 0 0 0 3px rgba(138,168,194,.18); }
+      .health[data-state="ok"] { border-color: rgba(0,230,118,.45); }
+      .health[data-state="ok"] .dot { background: #00e676; box-shadow: 0 0 10px #00e676; }
+      .health[data-state="down"] { border-color: rgba(255,107,107,.45); }
+      .health[data-state="down"] .dot { background: #ff6b6b; box-shadow: 0 0 10px #ff6b6b; }
+      .health button { margin-inline-start: auto; padding: 5px 13px; font-size: 11.5px; }
+      code { font-size: 11.5px; color: #d9ccff; background: rgba(123,92,255,.14); padding: 2px 6px; border-radius: 6px; }
+      ol { font-size: 12.5px; color: #b9d4e7; line-height: 1.85; padding-inline-start: 20px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1><span>مبدع</span> · Mobdi browser integration</h1>
+      <p class="hint">Downloads and video streams detected in this browser are handed to the Mobdi desktop app.</p>
+
+      <div class="health" id="health" data-state="checking">
+        <span class="dot"></span>
+        <span id="health-text">Checking the connection to مبدع…</span>
+        <button id="health-retry" class="ghost" type="button">Recheck</button>
+      </div>
+
+      <label class="check"><input id="enabled" type="checkbox" /> Enable Mobdi integration</label>
+      <label class="check"><input id="intercept" type="checkbox" /> Intercept matching downloads (cancels the browser copy)</label>
+      <label class="check"><input id="suppress" type="checkbox" /> Hide the browser's download dialog while Mobdi takes the file</label>
+
+      <label for="bypass">Bypass key — hold it while clicking to keep the browser download</label>
+      <select id="bypass">
+        <option value="alt">Alt</option>
+        <option value="ctrl">Ctrl</option>
+        <option value="shift">Shift</option>
+        <option value="none">No bypass key</option>
+      </select>
+
+      <label for="extensions">Intercepted extensions</label>
+      <input id="extensions" type="text" spellcheck="false" />
+      <span class="hint" style="display:block;margin-top:6px;font-size:11.5px">
+        Every file type saved in مبدع → Options → File types is added here automatically. Right-click a link, image or video →
+        <strong>تحميل باستخدام مبدع</strong> to send it to the app.
+      </span>
+
+      <label for="bridge">Loopback bridge URL (fallback when native messaging is unavailable)</label>
+      <input id="bridge" type="text" spellcheck="false" placeholder="http://127.0.0.1:6390" />
+
+      <label for="token">Extension token (Mobdi → Options → General)</label>
+      <input id="token" type="password" spellcheck="false" placeholder="paste the token shown in Mobdi" />
+
+      <div class="row">
+        <button id="save">Save</button>
+        <button id="sync" class="ghost">Sync extensions from مبدع</button>
+        <button id="test" class="ghost">Test connection</button>
+        <span class="status" id="status"></span>
+      </div>
+
+      <hr style="border:0;border-top:1px solid rgba(120,200,255,.15);margin:22px 0" />
+      <ol>
+        <li>Start Mobdi once so it registers the native messaging host.</li>
+        <li>Copy the extension token from <code>Options → General</code> into the field above (only needed for the HTTP fallback).</li>
+        <li>On any page with a video (YouTube, Facebook, TikTok, Instagram, X, Vimeo…) a floating <strong>Download this video</strong> button opens Mobdi with every quality, the audio and the subtitles of that page.</li>
+        <li>On other pages a media panel appears in the corner with the available qualities.</li>
+      </ol>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

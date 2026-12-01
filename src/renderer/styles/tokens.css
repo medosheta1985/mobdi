@@ -1,0 +1,44 @@
+:root {
+  /* Brand palette — cyber-futuristic glassmorphism */
+  --bg-0: #05070f;
+  --bg-1: #070c20;
+  --bg-2: #0b1330;
+  --cyan: #00f0ff;
+  --sky: #38bdf8;
+  --blue: #4f7cff;
+  --violet: #a855f7;
+  --magenta: #ec4899;
+  --rose: #f43f5e;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --slate: #94a3b8;
+
+  --text: #e9f4ff;
+  --text-dim: #a6b9d9;
+  --text-mute: #7488ae;
+
+  --glass: rgba(17, 25, 50, 0.62);
+  --glass-strong: rgba(11, 17, 36, 0.9);
+  /* Theme glass thickness: the options dialog sets --glass (0 flat … 100 most
+     see-through) on the root element; the panels derive blur and alpha from it.
+     The veil is deliberately thin now so the sheen behind every panel shows
+     through, and the blur is deeper so what shows through stays soft. */
+  --glass-blur: calc(6px + var(--glass-thickness, 45) * 0.26px);
+  --glass-veil: calc(0.14 + (100 - var(--glass-thickness, 45)) * 0.0068);
+  --line: rgba(130, 205, 255, 0.2);
+  --line-strong: rgba(0, 240, 255, 0.5);
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 18px;
+
+  --shadow-panel: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 42px -24px rgba(0, 240, 255, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+  --font: "Segoe UI Variable Text", "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Consolas", ui-monospace, "SFMono-Regular", monospace;
+
+  --glow-cyan: 0 0 22px rgba(0, 240, 255, 0.5);
+  --glow-violet: 0 0 22px rgba(168, 85, 247, 0.45);
+}

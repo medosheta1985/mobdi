@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "مبدع · Mobdi Download Manager",
+  "version": "1.0.5",
+  "description": "Send downloads and HLS/DASH streams from Chromium browsers to the Mobdi download manager.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAufz0A2TDVfwV54w2U5SUtK0g7oF41LQIPGmy5hWWeWECfGiS85gZbhPCMbFyoMCp+DkRSIyCMWybPQZFNDKrFi2epMNsCIDk6NvN3DhIM60KIQUEFuwTwYaIdgHItGUQd0tdOmkshS3+VKuaCUzBTMF/w91QxWLWVF8fN5yvkyV+KKg2qPYjCwoWEB+SB3uKmpI66NkMxACSjRfpuFP/8Cr4h/+x2A1VJueYBbC7bYKV3uj7RxlajdrAsQR9fIwPaRHSW6w+wv+c5adKjup1P7tm/Opki0AwBOWyAGTf9IM4gtgfP3JUOqvCaTicqyGLeYAJXxg2Zffq2wsCX2YkKQIDAQAB",
+  "permissions": [
+    "downloads",
+    "cookies",
+    "storage",
+    "nativeMessaging",
+    "webRequest",
+    "tabs",
+    "scripting",
+    "contextMenus",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Mobdi",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html"
+}
