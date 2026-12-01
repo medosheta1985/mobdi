@@ -10,11 +10,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DownloadEngine } from '../src/core/engine';
 import type { DownloadJob } from '../src/core/types';
 
-const SIZE = 2 * 1024 * 1024;
+// A file large enough — and a server slow enough — that the job can be paused
+// with real bytes on disk even on a fast CI runner (the old 2 MB/20 ms feed
+// sometimes reached 100% before the test could pause it).
+const SIZE = 4 * 1024 * 1024;
 const PAYLOAD = crypto.randomBytes(SIZE);
 const OTHER_PAYLOAD = crypto.randomBytes(SIZE + 4096);
 const STEP = 128 * 1024;
-const DELAY = 20;
+const DELAY = 200;
 
 let server: http.Server;
 let port = 0;
