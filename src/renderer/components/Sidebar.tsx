@@ -16,6 +16,7 @@ import {
   MusicIcon,
   PlusIcon,
   SparkIcon,
+  TrashIcon,
 } from './Icons';
 
 interface SidebarProps {
@@ -23,8 +24,10 @@ interface SidebarProps {
   active: string;
   custom: string[];
   queues: string[];
+  canDeleteQueue: boolean;
   onSelect: (id: string) => void;
   onAddQueue: () => void;
+  onDeleteQueue: () => void;
 }
 
 const CATEGORY_ICONS: Record<string, JSX.Element> = {
@@ -42,7 +45,16 @@ function categoryLabel(id: string, custom: string[]): string {
   return category ? t(`category.${category.id}`) : id;
 }
 
-export function Sidebar({ jobs, active, custom, queues, onSelect, onAddQueue }: SidebarProps) {
+export function Sidebar({
+  jobs,
+  active,
+  custom,
+  queues,
+  canDeleteQueue,
+  onSelect,
+  onAddQueue,
+  onDeleteQueue,
+}: SidebarProps) {
   const unfinished = jobs.filter((job) => job.status !== 'completed').length;
   const finished = jobs.filter((job) => job.status === 'completed').length;
   // Queue badges count work still to do; completed jobs live in «المكتملة».
@@ -142,15 +154,27 @@ export function Sidebar({ jobs, active, custom, queues, onSelect, onAddQueue }: 
       <div className="sb-sep" />
       <div className="sb-head sb-head-action">
         <span>{t('sidebar.queue')}</span>
-        <button
-          type="button"
-          className="sb-add"
-          title={t('sidebar.addQueue')}
-          aria-label={t('sidebar.addQueue')}
-          onClick={onAddQueue}
-        >
-          <PlusIcon size={13} />
-        </button>
+        <div className="sb-head-actions">
+          <button
+            type="button"
+            className="sb-add"
+            title={t('sidebar.addQueue')}
+            aria-label={t('sidebar.addQueue')}
+            onClick={onAddQueue}
+          >
+            <PlusIcon size={13} />
+          </button>
+          <button
+            type="button"
+            className="sb-add sb-del"
+            title={t('sidebar.deleteQueue')}
+            aria-label={t('sidebar.deleteQueue')}
+            disabled={!canDeleteQueue}
+            onClick={onDeleteQueue}
+          >
+            <TrashIcon size={13} />
+          </button>
+        </div>
       </div>
       {queueEntries.map((queue) => (
         <button

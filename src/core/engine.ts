@@ -13,7 +13,7 @@ import { PARALLEL_CONNECTIONS, downloadVideoPage, downloadVideoSubtitles, probeV
 import type { VideoProbe } from './video-page';
 import { MIN_SPLIT_SIZE, biggestRemaining, nextIndex, orderedSegments, planSegments, splitSegment, sumDownloaded } from './segments';
 import { defaultCompletion, dueSchedulerStops, dueSchedulerTasks, minuteKey, normalizeCompletion, normalizeSchedulerTask, normalizePost } from './scheduler';
-import { MAIN_QUEUE, normalizeQueueName, normalizeQueues, queueFinished, queueLimit, queueRunning } from './queues';
+import { MAIN_QUEUE, SYNC_QUEUE, normalizeQueueName, normalizeQueues, queueFinished, queueLimit, queueRunning } from './queues';
 import { categoryForExtension, normalizeOptions } from './options';
 import { discardFile, publishFile, stagedPathFor } from './output';
 import { downloadDirect, downloadStream } from './stream-job';
@@ -310,6 +310,27 @@ export class DownloadEngine extends EventEmitter {
     this.queues = normalizeQueues(merged, this.queues.map((queue) => queue.name));
     // A lowered limit must stop the extra downloads that are already running.
     this.enforceQueueLimits();
+    this.notify();
+    if (this.settings.queueRunning) this.schedule();
+    return this.getQueues();
+  }
+
+  /**
+   * Deletes a user-created queue. Its unfinished downloads move to the main
+   * queue (paused, so nothing starts behind the user's back); built-in queues
+   * cannot be removed.
+   */
+  removeQueue(name: string): QueueConfig[] {
+    const clean = normalizeQueueName(name);
+    if (!clean) throw new Error('Queue name is required');
+    if (clean === MAIN_QUEUE || clean === SYNC_QUEUE) throw new Error('Built-in queues cannot be removed');
+    for (const job of this.jobs) {
+      if (job.queue !== clean) continue;
+      if (job.status === 'downloading' || job.status === 'connecting') this.pause(job.id);
+      job.queue = MAIN_QUEUE;
+      if (job.status === 'queued') job.status = 'paused';
+    }
+    this.queues = this.queues.filter((queue) => queue.name !== clean);
     this.notify();
     if (this.settings.queueRunning) this.schedule();
     return this.getQueues();

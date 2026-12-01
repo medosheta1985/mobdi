@@ -60,4 +60,17 @@ describe('queue order', () => {
     expect(engine.getJob(job.id)).toBeTruthy();
     expect(engine.getJob(job.id)?.status).toBe('paused');
   });
+
+  it('deletes a custom queue and moves its downloads to the main queue', async () => {
+    const job = await add('queue-delete');
+    engine.setJobOptions(job.id, { queue: 'TempQueue' });
+    const queues = engine.removeQueue('TempQueue');
+    expect(queues.some((queue) => queue.name === 'TempQueue')).toBe(false);
+    expect(engine.getJob(job.id)?.queue).toBe('main');
+  });
+
+  it('refuses to delete the built-in queues', () => {
+    expect(() => engine.removeQueue('main')).toThrow();
+    expect(() => engine.removeQueue('sync')).toThrow();
+  });
 });

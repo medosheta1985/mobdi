@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCategory } from '../core/categories';
 import { planDuplicateAnswer, resolveDuplicateRule } from '../core/duplicates';
 import { planCompletion } from '../core/lifecycle';
-import { builtinQueueKey, normalizeQueueName, queueFromSelection } from '../core/queues';
+import { MAIN_QUEUE, SYNC_QUEUE, builtinQueueKey, normalizeQueueName, queueFromSelection, queueSelectionId } from '../core/queues';
 import {
   api,
+  appVersion as fetchAppVersion,
   bridgeOrigin,
   isDesktop,
   openAuxWindow,
@@ -39,6 +40,7 @@ import { ProgressWindow } from './dialogs/ProgressWindow';
 import { PropertiesDialog } from './dialogs/PropertiesDialog';
 import { QueueAssignDialog } from './dialogs/QueueAssignDialog';
 import { QueueManager } from './dialogs/QueueManager';
+import { QueueNameDialog } from './dialogs/QueueNameDialog';
 import { setLanguage, t, type Lang } from './i18n';
 
 interface FileInfoRequest {
@@ -95,6 +97,8 @@ export default function App() {
   const [infoKind, setInfoKind] = useState<InfoKind | null>(null);
   const [completeJob, setCompleteJob] = useState<DownloadJob | null>(null);
   const [ctx, setCtx] = useState<{ x: number; y: number; job: DownloadJob } | null>(null);
+  const [queuePromptOpen, setQueuePromptOpen] = useState(false);
+  const [appVersion, setAppVersion] = useState('');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [language, setLanguageState] = useState<Lang>('en');
@@ -193,6 +197,12 @@ export default function App() {
   useEffect(() => {
     if (typeof showComplete === 'boolean') showCompleteRef.current = showComplete;
   }, [showComplete]);
+
+  useEffect(() => {
+    void fetchAppVersion().then((version) => {
+      if (version) setAppVersion(version);
+    });
+  }, []);
 
   useEffect(() => {
     const names = snapshot?.queues?.map((queue) => queue.name) ?? [];
@@ -407,9 +417,12 @@ export default function App() {
     });
   };
 
-  const addQueue = (name: string) => {
+  const addQueue = async (name: string) => {
     const clean = normalizeQueueName(name);
     if (!clean) return;
+    // Register it in the engine first: localStorage alone never reached the
+    // queue list, which is why the "+" button appeared to do nothing.
+    await safe(() => api.setQueueConfig(clean, {}));
     setCustomQueues((current) => {
       const next = Array.from(new Set([...current, clean]));
       try {
@@ -422,9 +435,26 @@ export default function App() {
     pushToast(`${t('toast.queueAdded')}: ${clean}`);
   };
 
-  const promptNewQueue = () => {
-    const name = window.prompt(t('sidebar.addQueuePrompt'));
-    if (name && name.trim()) addQueue(name.trim());
+  const promptNewQueue = () => setQueuePromptOpen(true);
+
+  /** Deletes the custom queue selected in the sidebar; its files move to Main. */
+  const deleteSelectedQueue = async () => {
+    const name = queueFromSelection(category);
+    if (!name || name === MAIN_QUEUE || name === SYNC_QUEUE) return;
+    if (!customQueues.includes(name)) return;
+    if (!window.confirm(t('sidebar.deleteQueueConfirm').replace('{name}', name))) return;
+    await safe(() => api.removeQueue(name));
+    setCustomQueues((current) => {
+      const next = current.filter((item) => item !== name);
+      try {
+        localStorage.setItem('mobdi.queues', JSON.stringify(next));
+      } catch {
+        /* storage disabled */
+      }
+      return next;
+    });
+    if (category === queueSelectionId(name)) setCategory('all');
+    pushToast(t('toast.queueDeleted'));
   };
 
   const safe = async (task: () => Promise<unknown>) => {
@@ -474,6 +504,10 @@ export default function App() {
     }
     if (action === 'toggle:sidebar') {
       setSidebarOpen((value) => !value);
+      return;
+    }
+    if (action === 'toggle:theme') {
+      await safe(() => api.updateSettings({ theme: theme === 'dark' ? 'light' : 'dark' }));
       return;
     }
 
@@ -672,6 +706,9 @@ export default function App() {
   const progressJob = jobs.find((job) => job.id === progressId) ?? null;
   const propertiesJob = jobs.find((job) => job.id === propsId) ?? null;
   const queueScope = queueFromSelection(category);
+  const canDeleteQueue = Boolean(
+    queueScope && queueScope !== MAIN_QUEUE && queueScope !== SYNC_QUEUE && customQueues.includes(queueScope),
+  );
   const scopeLabel =
     queueScope !== null
       ? builtinQueueKey(queueScope)
@@ -717,6 +754,7 @@ export default function App() {
             active={category}
             custom={customCategories}
             queues={customQueues}
+            canDeleteQueue={canDeleteQueue}
             onSelect={(id) => {
               if (id === 'grabber') {
                 setGrabberOpen(true);
@@ -725,6 +763,7 @@ export default function App() {
               setCategory(id);
             }}
             onAddQueue={promptNewQueue}
+            onDeleteQueue={() => void deleteSelectedQueue()}
           />
         ) : null}
         <div className="content">
@@ -896,10 +935,21 @@ export default function App() {
         />
       ) : null}
 
+      {queuePromptOpen ? (
+        <QueueNameDialog
+          title={t('sidebar.addQueue')}
+          onSubmit={(name) => {
+            setQueuePromptOpen(false);
+            void addQueue(name);
+          }}
+          onClose={() => setQueuePromptOpen(false)}
+        />
+      ) : null}
+
       {infoKind ? (
         <InfoDialog
           kind={infoKind}
-          version="1.0.0"
+          version={appVersion || '1.0.0'}
           bridge={bridgeOrigin.replace(/^https?:\/\//, '')}
           onClose={() => setInfoKind(null)}
         />

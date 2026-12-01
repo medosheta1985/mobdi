@@ -161,6 +161,8 @@ export interface MobdiHost {
   startDrag?: (file: string) => void;
   /** Checks the configured update feed for a newer build. */
   checkUpdates?: () => Promise<{ ok: boolean }>;
+  /** The running application's version. */
+  appVersion?: () => Promise<string>;
   surface?: () => void;
   countdown?: (choice: 'run' | 'cancel') => void;
   quit?: () => void;
@@ -288,6 +290,8 @@ export const api = {
   updateOptions: (patch: Partial<Options>) =>
     request<Options>('/api/options', { method: 'POST', body: JSON.stringify(patch) }),
   queues: () => request<QueueConfig[]>('/api/queues'),
+  removeQueue: (name: string) =>
+    request<QueueConfig[]>('/api/queues/remove', { method: 'POST', body: JSON.stringify({ name }) }),
   setQueueConfig: (name: string, patch: Partial<QueueConfig>) =>
     request<QueueConfig[]>('/api/queues', { method: 'POST', body: JSON.stringify({ ...patch, name }) }),
   batch: (payload: {
@@ -442,6 +446,15 @@ export async function extensionOpenPage(browser: string): Promise<{ ok: boolean 
     return (await window.mobdi?.extensionOpenPage?.(browser)) ?? { ok: false };
   } catch {
     return { ok: false };
+  }
+}
+
+/** The running application's version, as reported by the main process. */
+export async function appVersion(): Promise<string> {
+  try {
+    return (await window.mobdi?.appVersion?.()) ?? '';
+  } catch {
+    return '';
   }
 }
 

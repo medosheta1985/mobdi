@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('mobdi', {
   extensionOpenFolder: () => ipcRenderer.invoke('mobdi:extension-open-folder'),
   extensionCopyPath: () => ipcRenderer.invoke('mobdi:extension-copy-path'),
   extensionOpenPage: (browser: string) => ipcRenderer.invoke('mobdi:extension-open-page', String(browser)),
+  /** The running application's version (shown in About). */
+  appVersion: () => ipcRenderer.invoke('mobdi:app-version'),
   /** Asks the configured feed for a newer build. */
   checkUpdates: () => ipcRenderer.invoke('mobdi:check-updates'),
   /** Copies a link (or any text) using the main-process clipboard. */

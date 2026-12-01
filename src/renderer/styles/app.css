@@ -271,6 +271,31 @@ textarea {
   background: var(--line);
 }
 
+/* A menu item that opens its children in a flyout beside the dropdown. */
+.menu-parent {
+  position: relative;
+}
+
+.menu-flyout {
+  position: absolute;
+  top: -6px;
+  inset-inline-start: calc(100% + 2px);
+  min-width: 168px;
+  padding: 6px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(18, 26, 50, 0.99), rgba(9, 14, 30, 0.99));
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7), 0 0 24px -12px rgba(0, 240, 255, 0.5);
+  z-index: 90;
+}
+
+.menu-chevron {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  opacity: 0.65;
+}
+
 /* -------------------------------------------------------------- toolbar */
 
 .toolbar-shell {
@@ -1948,8 +1973,6 @@ select.input {
   border: 1px solid rgba(0, 240, 255, 0.3);
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7), 0 0 30px -14px rgba(0, 240, 255, 0.6);
   animation: pop-in 0.12s ease-out;
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
 }
 
 .ctx-item {
@@ -1994,16 +2017,25 @@ select.input {
   flex: none;
 }
 
-/* Nested actions (queue names, double-click behaviour) expand inline. */
+/* Nested actions (queue names, double-click behaviour) open beside the menu. */
+.ctx-parent {
+  position: relative;
+}
+
 .ctx-sub {
+  position: absolute;
+  top: -5px;
+  inset-inline-start: calc(100% + 4px);
+  min-width: 200px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 2px 4px 4px 10px;
-  padding: 3px 4px;
-  border-inline-start: 1px solid rgba(120, 200, 255, 0.24);
-  background: rgba(4, 8, 18, 0.36);
-  border-radius: 8px;
+  padding: 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(20, 29, 56, 0.99), rgba(8, 12, 26, 0.99));
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7), 0 0 26px -14px rgba(0, 240, 255, 0.6);
+  z-index: 2;
 }
 
 .ctx-sub .ctx-item {
@@ -2017,13 +2049,39 @@ select.input {
   place-items: center;
   color: var(--cyan);
   flex: none;
-}
-
-.ctx-chevron {
+}.ctx-chevron {
   margin-inline-start: auto;
   display: grid;
   place-items: center;
   opacity: 0.65;
+}
+
+/* Sidebar queue actions (add / delete the selected queue). */
+.sb-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sb-add.sb-del {
+  color: #ffb7c3;
+  border-color: rgba(244, 63, 94, 0.38);
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.sb-add.sb-del:hover:not(:disabled) {
+  color: #ffffff;
+  background: rgba(244, 63, 94, 0.28);
+}
+
+.sb-add.sb-del:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* New-queue input dialog (Electron has no window.prompt). */
+.dialog-queue-name {
+  width: min(440px, 100%);
 }
 
 /* --------------------------------------------------------------- toasts */

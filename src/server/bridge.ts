@@ -607,6 +607,16 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         }
       }
 
+      if (route === '/api/queues/remove' && method === 'POST') {
+        const body = await readJson<{ name?: string }>(request);
+        if (!body.name || typeof body.name !== 'string') {
+          send(response, 400, { error: 'queue name is required' });
+          return;
+        }
+        send(response, 200, engine.removeQueue(body.name));
+        return;
+      }
+
       if (route === '/api/batch' && method === 'POST') {
         const body = await readJson<{
           pattern?: string;

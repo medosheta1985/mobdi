@@ -257,3 +257,12 @@ export const MoveIcon = (props: IconProps) => (
   </Svg>
 );
 
+/** A rubbish bin: delete the selected queue. */
+export const TrashIcon = (props: IconProps) => (
+  <Svg {...props}>
+    <path d="M4 7h16M9 7V5.4A1.4 1.4 0 0 1 10.4 4h3.2A1.4 1.4 0 0 1 15 5.4V7" />
+    <path d="M6.5 7l.8 12.2A1.8 1.8 0 0 0 9.1 21h5.8a1.8 1.8 0 0 0 1.8-1.8L17.5 7" />
+    <path d="M10 11v6M14 11v6" />
+  </Svg>
+);
+

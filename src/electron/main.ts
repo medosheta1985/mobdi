@@ -1852,6 +1852,8 @@ ipcMain.on('mobdi:start-drag', (event, file: string) => {
   }
 });
 
+ipcMain.handle('mobdi:app-version', () => app.getVersion());
+
 ipcMain.handle('mobdi:check-updates', async () => {
   await checkForUpdates(false);
   return { ok: true };

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { t } from '../i18n';
@@ -59,8 +59,8 @@ export function ContextMenu({ x, y, job, queues, doubleClickAction, onAction, on
     };
   }, [onClose]);
 
-  const left = Math.min(x, window.innerWidth - 252);
-  const top = Math.max(8, Math.min(y, window.innerHeight - 420));
+  const left = Math.max(8, Math.min(x, window.innerWidth - 460));
+  const top = Math.max(8, Math.min(y, window.innerHeight - 500));
   const completed = job.status === 'completed';
 
   const items: Entry[] = [
@@ -80,10 +80,7 @@ export function ContextMenu({ x, y, job, queues, doubleClickAction, onAction, on
       label: t('ctx.moveQueue'),
       icon: <FolderIcon size={13} />,
       disabled: completed,
-      children: [
-        ...queues.map((name) => ({ action: `queue:${name}`, label: name, checked: name === job.queue })),
-        { action: 'moveQueueNew', label: t('ctx.newQueue') },
-      ],
+      children: queues.map((name) => ({ action: `queue:${name}`, label: name, checked: name === job.queue })),
     },
     { action: 'unqueue', label: t('ctx.unqueue'), icon: <CloseCircleIcon size={13} />, disabled: completed },
     { separator: true },
@@ -110,7 +107,7 @@ export function ContextMenu({ x, y, job, queues, doubleClickAction, onAction, on
       {items.map((item, index) => {
         if ('separator' in item) return <div key={`sep-${index}`} className="ctx-sep" />;
         return (
-          <Fragment key={item.action}>
+          <div key={item.action} className="ctx-parent">
             <button
               type="button"
               role="menuitem"
@@ -155,7 +152,7 @@ export function ContextMenu({ x, y, job, queues, doubleClickAction, onAction, on
                 ))}
               </div>
             ) : null}
-          </Fragment>
+          </div>
         );
       })}
     </div>

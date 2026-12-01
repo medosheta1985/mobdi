@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { t, type Lang } from '../i18n';
-import { CheckIcon } from './Icons';
+import { CheckIcon, ChevronRightIcon } from './Icons';
 
 export interface ColumnVisibility {
   size: boolean;
@@ -17,16 +17,24 @@ interface MenuBarProps {
   onAction: (action: string) => void;
 }
 
+interface MenuChild {
+  label: string;
+  action: string;
+  checked?: boolean;
+}
+
 interface MenuEntry {
   kind: 'item' | 'sep';
   label?: string;
   action?: string;
   shortcut?: string;
   checked?: boolean;
+  children?: MenuChild[];
 }
 
 export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarProps) {
   const [open, setOpen] = useState<string | null>(null);
+  const [openSub, setOpenSub] = useState<string | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   /** Closing waits a moment so crossing the gap to the dropdown never closes it. */
   const closeTimer = useRef<number | null>(null);
@@ -40,7 +48,10 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
 
   const scheduleClose = () => {
     cancelClose();
-    closeTimer.current = window.setTimeout(() => setOpen(null), 180);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(null);
+      setOpenSub(null);
+    }, 180);
   };
 
   useEffect(() => () => cancelClose(), []);
@@ -48,10 +59,16 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
   useEffect(() => {
     if (!open) return;
     const onDown = (event: MouseEvent) => {
-      if (barRef.current && !barRef.current.contains(event.target as Node)) setOpen(null);
+      if (barRef.current && !barRef.current.contains(event.target as Node)) {
+        setOpen(null);
+        setOpenSub(null);
+      }
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(null);
+      if (event.key === 'Escape') {
+        setOpen(null);
+        setOpenSub(null);
+      }
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
@@ -112,8 +129,15 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
         { kind: 'sep' },
         { kind: 'item', label: t('menu.categories'), action: 'toggle:sidebar', checked: sidebarOpen },
         { kind: 'sep' },
-        { kind: 'item', label: 'English', action: 'lang:en', checked: language === 'en' },
-        { kind: 'item', label: 'العربية', action: 'lang:ar', checked: language === 'ar' },
+        { kind: 'item', label: t('menu.toggleTheme'), action: 'toggle:theme' },
+        {
+          kind: 'item',
+          label: t('menu.language'),
+          children: [
+            { label: 'English', action: 'lang:en', checked: language === 'en' },
+            { label: 'العربية', action: 'lang:ar', checked: language === 'ar' },
+          ],
+        },
       ],
     },
     {
@@ -149,9 +173,15 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
               // then sliding over its neighbours switches without another click.
               if (!open) return;
               cancelClose();
-              if (open !== menu.key) setOpen(menu.key);
+              if (open !== menu.key) {
+                setOpenSub(null);
+                setOpen(menu.key);
+              }
             }}
-            onClick={() => setOpen((current) => (current === menu.key ? null : menu.key))}
+            onClick={() => {
+              setOpenSub(null);
+              setOpen((current) => (current === menu.key ? null : menu.key));
+            }}
           >
             {menu.label}
           </button>
@@ -160,6 +190,43 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
               {menu.items.map((item, index) =>
                 item.kind === 'sep' ? (
                   <div key={`sep-${index}`} className="menu-sep" />
+                ) : item.children ? (
+                  <div key={`${item.label}-${index}`} className="menu-parent">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="menu-item"
+                      aria-haspopup="menu"
+                      aria-expanded={openSub === item.label}
+                      onClick={() => setOpenSub((current) => (current === item.label ? null : item.label ?? null))}
+                    >
+                      <span className="tick" />
+                      <span>{item.label}</span>
+                      <span className="menu-chevron">
+                        <ChevronRightIcon size={11} />
+                      </span>
+                    </button>
+                    {openSub === item.label ? (
+                      <div className="menu-flyout" role="menu">
+                        {item.children.map((child) => (
+                          <button
+                            key={child.action}
+                            type="button"
+                            role="menuitem"
+                            className="menu-item"
+                            onClick={() => {
+                              setOpen(null);
+                              setOpenSub(null);
+                              onAction(child.action);
+                            }}
+                          >
+                            <span className="tick">{child.checked ? <CheckIcon size={12} /> : null}</span>
+                            <span>{child.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 ) : (
                   <button
                     key={`${item.action}-${index}`}
@@ -168,6 +235,7 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
                     className="menu-item"
                     onClick={() => {
                       setOpen(null);
+                      setOpenSub(null);
                       if (item.action) onAction(item.action);
                     }}
                   >
