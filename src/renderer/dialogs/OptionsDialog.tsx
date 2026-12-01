@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { CATEGORY_FOLDERS } from '../../core/options';
 import { api } from '../api';
 import type { Options, Settings } from '../api';
 import { t } from '../i18n';
@@ -303,6 +304,24 @@ export function OptionsDialog({ options, settings, onClose, onSaved, onDesktopOn
           {tab === 'saveTo' ? (
             <div className="stack">
               <div className="opt-section-title">{t('opt.categoryDirs')}</div>
+              <div className="hint">{t('opt.categoryDirsHint')}</div>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  void pickDir((base) => {
+                    const categoryDirs = { ...draft.saveTo.categoryDirs };
+                    const clean = base.replace(/[\\/]+$/, '');
+                    for (const id of CATEGORY_IDS) {
+                      const folder = id === 'general' ? '' : CATEGORY_FOLDERS[id] ?? id;
+                      categoryDirs[id] = folder ? `${clean}\\${folder}` : clean;
+                    }
+                    patch('saveTo', { categoryDirs });
+                  }, draft.saveTo.categoryDirs.general ?? settings.lastDir)
+                }
+              >
+                {t('opt.changeAllDirs')}
+              </button>
               {CATEGORY_IDS.map((id) => (
                 <div className="field" key={id}>
                   <label>{t(`category.${id}`)}</label>

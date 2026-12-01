@@ -21,6 +21,45 @@ export const DEFAULT_EXTENSIONS = [
 
 export const BUILTIN_CATEGORY_IDS = ['compressed', 'documents', 'music', 'programs', 'video', 'general', 'other'];
 
+/** Stable folder names used for the per-category download folders. */
+export const CATEGORY_FOLDERS: Record<string, string> = {
+  compressed: 'Compressed',
+  documents: 'Documents',
+  music: 'Music',
+  programs: 'Programs',
+  video: 'Video',
+  other: 'Other',
+  general: 'General',
+};
+
+/** One folder per category below `root`, so downloads never mix together. */
+export function defaultCategoryDirs(root: string): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const id of BUILTIN_CATEGORY_IDS) {
+    // `general` is the fallback category: keep it at the download root itself.
+    result[id] = id === 'general' ? root : path.join(root, CATEGORY_FOLDERS[id] ?? id);
+  }
+  return result;
+}
+
+/** The temporary work folder: %LOCALAPPDATA%\mobdi instead of Temp\mobdi. */
+export function defaultTempDir(): string {
+  const local = process.env.LOCALAPPDATA;
+  return local ? path.join(local, 'mobdi') : path.join(os.tmpdir(), 'mobdi');
+}
+
+function storedCategoryDirs(input: unknown): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (input && typeof input === 'object') {
+    for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+      if (typeof value === 'string' && value.trim()) result[key] = value.trim();
+    }
+  }
+  return result;
+}
+
+const sameDir = (a: string, b: string) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+
 function emptyProxy(): ProxyEntry {
   return { host: '', port: 0, username: '', password: '' };
 }
@@ -120,17 +159,6 @@ function normalizeLogins(input: unknown): SiteLogin[] {
   return result;
 }
 
-function dirMap(input: unknown, fallback: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const id of BUILTIN_CATEGORY_IDS) result[id] = fallback;
-  if (input && typeof input === 'object') {
-    for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
-      if (typeof value === 'string' && value.trim()) result[key] = value.trim();
-    }
-  }
-  return result;
-}
-
 export function defaultOptions(downloadDir = path.join(os.homedir(), 'Downloads')): Options {
   return {
     general: {
@@ -150,9 +178,9 @@ export function defaultOptions(downloadDir = path.join(os.homedir(), 'Downloads'
       excludedUrls: [],
     },
     saveTo: {
-      categoryDirs: dirMap(null, downloadDir),
+      categoryDirs: defaultCategoryDirs(downloadDir),
       categories: [],
-      tempDir: path.join(os.tmpdir(), 'mobdi'),
+      tempDir: defaultTempDir(),
     },
     downloads: {
       showStartDialog: true,
@@ -222,6 +250,24 @@ export function normalizeOptions(input: Partial<Options> | undefined | null, dow
       ? downloads.duplicate
       : 'prompt';
 
+  const explicitDirs = storedCategoryDirs(saveTo.categoryDirs);
+  const hasGeneral = typeof explicitDirs.general === 'string';
+  const categoryEntries = Object.entries(explicitDirs).filter(([id]) => id !== 'general');
+  const allBuiltinPresent = BUILTIN_CATEGORY_IDS.every((id) => id === 'general' || typeof explicitDirs[id] === 'string');
+  const uniform = categoryEntries.length > 0 && categoryEntries.every(([, dir]) => sameDir(dir, categoryEntries[0][1]));
+  // Older builds stored every category in one flat folder: split it once into
+  // one folder per category. Explicit mixed folders are kept as they are.
+  const splitFlat = hasGeneral
+    ? categoryEntries.every(([, dir]) => sameDir(dir, explicitDirs.general as string))
+    : allBuiltinPresent && uniform;
+  const root = splitFlat
+    ? ((hasGeneral ? explicitDirs.general : categoryEntries[0]?.[1]) as string)
+    : downloadDir ?? base.saveTo.categoryDirs.general;
+  const categoryDirs = splitFlat ? defaultCategoryDirs(root) : { ...defaultCategoryDirs(root), ...explicitDirs };
+  const legacyTemp = path.join(os.tmpdir(), 'mobdi');
+  const storedTemp = typeof saveTo.tempDir === 'string' ? saveTo.tempDir.trim() : '';
+  const tempDir = !storedTemp || sameDir(storedTemp, legacyTemp) ? base.saveTo.tempDir : storedTemp;
+
   return {
     general: {
       launchOnStartup: Boolean(general.launchOnStartup),
@@ -247,9 +293,9 @@ export function normalizeOptions(input: Partial<Options> | undefined | null, dow
         : (Array.isArray(fileTypes.excludedUrls) ? fileTypes.excludedUrls.map(String).filter(Boolean) : []),
     },
     saveTo: {
-      categoryDirs: dirMap(saveTo.categoryDirs, downloadDir ?? base.saveTo.categoryDirs.general),
+      categoryDirs,
       categories: normalizeCategories(saveTo.categories),
-      tempDir: typeof saveTo.tempDir === 'string' && saveTo.tempDir.trim() ? saveTo.tempDir.trim() : base.saveTo.tempDir,
+      tempDir,
     },
     downloads: {
       showStartDialog: downloads.showStartDialog !== false,

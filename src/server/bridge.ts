@@ -586,7 +586,10 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         }
         if (method === 'POST') {
           const patch = await readJson<Partial<Options>>(request);
-          send(response, 200, engine.setOptions(patch));
+          const updated = engine.setOptions(patch);
+          // A changed Save To path also creates its per-category folders.
+          void engine.ensureCategoryDirs();
+          send(response, 200, updated);
           return;
         }
       }

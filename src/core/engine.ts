@@ -295,6 +295,34 @@ export class DownloadEngine extends EventEmitter {
     return this.getOptions();
   }
 
+  /**
+   * Creates the configured per-category folders, but only when their parent
+   * folder already exists: a missing download root is never created silently.
+   * Safe to call on startup and after the Save To options change.
+   */
+  async ensureCategoryDirs(): Promise<void> {
+    const dirs = new Set<string>();
+    const rootDir = this.options.saveTo.categoryDirs.general?.trim();
+    const rootKey = rootDir ? path.resolve(rootDir).toLowerCase() : '';
+    for (const dir of Object.values(this.options.saveTo.categoryDirs)) {
+      if (typeof dir === 'string' && dir.trim()) dirs.add(path.resolve(dir.trim()));
+    }
+    for (const category of this.options.saveTo.categories) {
+      if (category.dir?.trim()) dirs.add(path.resolve(category.dir.trim()));
+    }
+    for (const dir of dirs) {
+      try {
+        // The download root itself is never created: only its category folders.
+        if (rootKey && dir.toLowerCase() === rootKey) continue;
+        if (fs.existsSync(dir)) continue;
+        if (!fs.existsSync(path.dirname(dir))) continue;
+        await fsp.mkdir(dir);
+      } catch {
+        /* an unusable folder is reported when the download starts */
+      }
+    }
+  }
+
   getQueues(): QueueConfig[] {
     return this.queues.map((queue) => ({ ...queue }));
   }

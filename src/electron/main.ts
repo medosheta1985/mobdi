@@ -1353,6 +1353,9 @@ async function boot(): Promise<void> {
     log: appendLog,
   });
   await engine.init();
+  // One folder per file category under the download root, created on boot when
+  // the root exists (Downloads, or whatever Save To currently points at).
+  void engine.ensureCategoryDirs();
   // The saved proxy (or the OS proxy for "system") applies to engine traffic;
   // the update listener re-reads it whenever Options changes.
   await applyProxySettings();
