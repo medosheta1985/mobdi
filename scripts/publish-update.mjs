@@ -39,6 +39,11 @@ const gh =
       ? 'D:/tools/gh/bin/gh.exe'
       : 'gh';
 
+// `gh release create` shells out to git, so both portable tools have to be on
+// PATH for its child processes (the commands below use their absolute paths).
+const toolDirs = [path.dirname(git), path.dirname(gh)].filter(Boolean);
+process.env.PATH = `${toolDirs.join(path.delimiter)}${path.delimiter}${process.env.PATH ?? ''}`;
+
 const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
 const level = args.includes('--major') ? 'major' : args.includes('--minor') ? 'minor' : 'patch';
