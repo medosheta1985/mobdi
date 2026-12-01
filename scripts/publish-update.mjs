@@ -48,8 +48,14 @@ const run = (command, list) => {
   console.log(`\n$ ${command} ${list.join(' ')}`);
   return execFileSync(command, list, { cwd: root, stdio: 'inherit' });
 };
+// Windows exposes npm as a .cmd shim, which execFile cannot spawn directly.
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const runNpm = (list) => {
+  console.log(`\n$ ${npm} ${list.join(' ')}`);
+  return execFileSync(npm, list, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
+};
 const capture = (command, list) =>
-  execFileSync(command, list, { cwd: root, encoding: 'utf8' }).trim();
+  execFileSync(command, list, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const [major, minor, patch] = String(pkg.version)
@@ -87,7 +93,7 @@ if (dry) {
   process.exit(0);
 }
 
-run('npm', ['version', level, '--no-git-tag-version']);
+runNpm(['version', level, '--no-git-tag-version']);
 run(git, ['add', 'package.json', 'package-lock.json']);
 run(git, ['commit', '-m', `Release v${next}`]);
 run(git, ['tag', '-a', `v${next}`, '-m', `Mobdi ${next}`]);
