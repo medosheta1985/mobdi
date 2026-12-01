@@ -100,7 +100,7 @@ When a newer version is announced, Mobdi downloads the installer through the con
 
 ## Publishing an update
 
-One command bumps the version, commits it, pushes an annotated tag and lets the **Release** workflow in `.github/workflows/release.yml` build the installer and attach it to the GitHub release:
+One command bumps the version, builds the renderer/Electron bundles and the NSIS installer locally, commits the version, and uploads the installer to a GitHub release with the generated release notes:
 
 ```bash
 npm run publish:update                 # 1.0.0 -> 1.0.1
@@ -109,7 +109,7 @@ npm run publish:update -- --major      # 1.0.0 -> 2.0.0
 npm run publish:update -- --dry-run    # show the plan only
 ```
 
-The release notes are generated from the commits since the previous tag, and they are exactly what the in-app update dialog shows as "what's new". Every launch runs a silent check, so a fresh release reaches every installation on its next start.
+The release notes are generated from the commits since the previous tag, and they are exactly what the in-app update dialog shows as "what's new". Every launch runs a silent check, so a fresh release reaches every installation on its next start. `.github/workflows/release.yml` remains a manual CI fallback; the local publisher is the default because the installer needs the fetched `ffmpeg`, `yt-dlp` and `aria2` binaries.
 
 ## Browser extension (Phase 3)
 

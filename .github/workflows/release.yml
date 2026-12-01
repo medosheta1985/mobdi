@@ -1,9 +1,10 @@
 name: Release
 
+# The supported path is `npm run publish:update`, which builds locally and
+# uploads the installer with the GitHub CLI. This workflow is a manual fallback
+# for environments that can download the bundled ffmpeg/yt-dlp/aria2 assets.
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
