@@ -6,6 +6,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Electron/React/undici major bumps need matching upgrades by hand; this
+    # keeps the weekly PRs to compatible minor and patch releases.
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
     groups:
       development-dependencies:
         dependency-type: development
