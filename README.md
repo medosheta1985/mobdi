@@ -16,7 +16,7 @@ A desktop download manager in the spirit of Internet Download Manager, built aro
 
 ![The silent update prompt](docs/screenshots/update-dialog.png)
 
-The silent check runs on every launch; when a newer release exists it offers the version, the release notes and **Update / Cancel**.
+The silent check runs on every launch; when a newer release exists its installer is downloaded in the background, then a prompt with the version, the release notes and **Update / Cancel** appears once it is ready.
 
 ---
 
@@ -100,7 +100,7 @@ The updater also accepts a plain manifest you host instead:
 { "version": "1.0.1", "url": "https://example.com/Mobdi-Setup-1.0.1.exe", "notes": "…", "sha256": "optional" }
 ```
 
-When a newer version is announced, Mobdi downloads the installer through the configured proxy (verifying the asset's SHA-256 when GitHub publishes one) and starts it in silent mode only after the user agrees. Code signing is still required to avoid the Windows SmartScreen warning on other machines.
+When a newer version is announced, Mobdi downloads the installer **automatically in the background** (like a download manager, with taskbar progress), verifies its SHA-256 when GitHub publishes one, and only then shows the prompt with the release notes; the silent installer starts after the user agrees. Code signing is still required to avoid the Windows SmartScreen warning on other machines.
 
 ## Publishing an update
 

@@ -16,7 +16,7 @@ import { streamKindOf } from '../core/streams';
 import { findNativeOrigin, runNativeHost } from './native-host';
 import { hostOf, isRefreshLink } from '../core/refresh-link';
 import { proxyUrlFromCustom, proxiedFetch, setProxyUrl } from '../core/proxy';
-import { isNewerVersion, parseUpdateManifest } from '../core/updates';
+import { isNewerVersion, parseUpdateManifest, type UpdateManifest } from '../core/updates';
 import type { DownloadJob, QueueFinishAction, SchedulerPostActions } from '../core/types';
 import { PlaylistRunner } from '../core/playlist-runner';
 import { parseTorrentFile } from '../core/torrent';
@@ -1190,6 +1190,63 @@ function createTray(): void {
  * Reads the configured `latest.json`, offers a newer build and — only after the
  * user agrees — downloads it and starts the installer in silent mode.
  */
+/** SHA-256 of a local file, as a hex string. */
+function fileSha256(file: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(file);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(hash.digest('hex')));
+    stream.on('error', reject);
+  });
+}
+
+/**
+ * Downloads the update installer quietly, like a download manager, and keeps it
+ * cached in the temp folder so the next launch can prompt instantly. Returns the
+ * installer path, or null when the download failed.
+ */
+async function ensureUpdateDownloaded(manifest: UpdateManifest): Promise<string | null> {
+  const target = path.join(app.getPath('temp'), `Mobdi-Setup-${manifest.version}.exe`);
+  if (fs.existsSync(target)) {
+    try {
+      if (!manifest.sha256 || (await fileSha256(target)) === manifest.sha256) return target;
+    } catch {
+      /* fall through and download it again */
+    }
+    await fs.promises.rm(target, { force: true }).catch(() => undefined);
+  }
+  const partial = `${target}.part`;
+  mainWindow?.setProgressBar(2);
+  try {
+    const response = await proxiedFetch(manifest.url);
+    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+    const total = Number(response.headers.get('content-length') ?? 0);
+    let received = 0;
+    const source = Readable.fromWeb(response.body as never);
+    source.on('data', (chunk: Buffer) => {
+      received += chunk.length;
+      if (total > 0 && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.setProgressBar(Math.min(1, received / total));
+      }
+    });
+    await pipeline(source, fs.createWriteStream(partial));
+    if (manifest.sha256) {
+      const actual = await fileSha256(partial);
+      if (actual !== manifest.sha256) throw new Error('checksum mismatch');
+    }
+    await fs.promises.rename(partial, target);
+    appendLog(`update: downloaded ${manifest.version} (${Math.round(received / 1024 / 1024)} MB)`);
+    return target;
+  } catch (error) {
+    appendLog(`update download failed: ${error instanceof Error ? error.message : String(error)}`);
+    await fs.promises.rm(partial, { force: true }).catch(() => undefined);
+    return null;
+  } finally {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
+  }
+}
+
 async function checkForUpdates(silent: boolean): Promise<void> {
   if (!engine) return;
   const arabic = engine.getSettings().language === 'ar';
@@ -1249,14 +1306,28 @@ async function checkForUpdates(silent: boolean): Promise<void> {
     }
     return;
   }
+  // Quiet background download first: the installer is cached, so the prompt is
+  // instant on this launch and on every later one.
+  const installer = await ensureUpdateDownloaded(manifest);
+  if (!installer) {
+    if (!silent) {
+      await say(
+        arabic ? 'تعذّر تنزيل التحديث.' : 'The update could not be downloaded.',
+        arabic ? 'ستُعاد المحاولة في التشغيل التالي.' : 'It will be retried on the next launch.',
+      );
+    }
+    return;
+  }
   const answer = await dialog.showMessageBox({
     type: 'info',
     title: 'مبدع | Mobdi',
     message: arabic
-      ? `يتوفر تحديث جديد: الإصدار ${manifest.version}`
-      : `A new update is available: version ${manifest.version}`,
+      ? `تحديث جاهز للتثبيت: الإصدار ${manifest.version}`
+      : `Update ready: version ${manifest.version}`,
     detail: `${manifest.notes ?? ''}${manifest.notes ? '\n\n' : ''}${
-      arabic ? `الإصدار الحالي: ${app.getVersion()}` : `Current version: ${app.getVersion()}`
+      arabic
+        ? `الإصدار الحالي: ${app.getVersion()}\nسيُغلق مبدع أثناء التثبيت.`
+        : `Current version: ${app.getVersion()}\nMobdi will close while the update installs.`
     }`,
     buttons: arabic ? ['تحديث', 'إلغاء الأمر'] : ['Update', 'Cancel'],
     defaultId: 0,
@@ -1264,41 +1335,8 @@ async function checkForUpdates(silent: boolean): Promise<void> {
     noLink: true,
   });
   if (answer.response !== 0) return;
-  const target = path.join(app.getPath('temp'), `Mobdi-Setup-${manifest.version}.exe`);
-  try {
-    const response = await proxiedFetch(manifest.url);
-    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-    await pipeline(Readable.fromWeb(response.body as never), fs.createWriteStream(target));
-  } catch (error) {
-    await say(
-      arabic ? 'تعذّر تنزيل التحديث.' : 'The update could not be downloaded.',
-      error instanceof Error ? error.message : String(error),
-    );
-    return;
-  }
-  if (manifest.sha256) {
-    try {
-      const actual = await new Promise<string>((resolve, reject) => {
-        const hash = crypto.createHash('sha256');
-        const stream = fs.createReadStream(target);
-        stream.on('data', (chunk) => hash.update(chunk));
-        stream.on('end', () => resolve(hash.digest('hex')));
-        stream.on('error', reject);
-      });
-      if (actual !== manifest.sha256) {
-        await fs.promises.rm(target, { force: true }).catch(() => undefined);
-        await say(
-          arabic ? 'ملف التحديث تالف (البصمة غير مطابقة).' : 'The update file is corrupt (checksum mismatch).',
-          `${actual} ≠ ${manifest.sha256}`,
-        );
-        return;
-      }
-    } catch {
-      /* the checksum is advisory: install anyway if the hash cannot be read */
-    }
-  }
-  appendLog(`update: installing ${manifest.version} from ${manifest.url}`);
-  spawn(target, ['/S'], { detached: true, stdio: 'ignore' }).unref();
+  appendLog(`update: installing ${manifest.version} from ${installer}`);
+  spawn(installer, ['/S'], { detached: true, stdio: 'ignore' }).unref();
   app.quit();
 }
 
