@@ -14,6 +14,10 @@ A desktop download manager in the spirit of Internet Download Manager, built aro
 | --- | --- |
 | ![Mobdi main window](docs/screenshots/main.png) | ![Download properties](docs/screenshots/properties.png) |
 
+![The silent update prompt](docs/screenshots/update-dialog.png)
+
+The silent check runs on every launch; when a newer release exists it offers the version, the release notes and **Update / Cancel**.
+
 ---
 
 ## Stack
