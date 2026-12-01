@@ -126,6 +126,9 @@ try {
 } catch {
   /* a local tag already exists: the release below is what matters */
 }
+// Push the tag too: `gh release create` refuses a tag that only exists locally.
+// The Release workflow is manual, so this does not trigger a second build.
+run(git, ['push', 'origin', `v${next}`]);
 
 const notesFile = path.join(os.tmpdir(), `mobdi-release-${next}.md`);
 fs.writeFileSync(notesFile, `Mobdi ${next}\n\n${notes}\n`);
