@@ -13,12 +13,14 @@ import { setLanguage, t, type Lang } from './i18n';
 export function ProgressApp({ jobId }: { jobId: string }) {
   const [job, setJob] = useState<DownloadJob | null>(null);
   const [gone, setGone] = useState(false);
+  const [maxConnections, setMaxConnections] = useState(8);
 
   useEffect(() => {
     let alive = true;
     const apply = (snapshot: EngineSnapshot) => {
       if (!alive) return;
       setLanguage(snapshot.settings.language as Lang);
+      setMaxConnections(snapshot.settings.maxConnections);
       const found = snapshot.jobs.find((item) => item.id === jobId) ?? null;
       setJob(found);
       setGone(!found);
@@ -75,7 +77,7 @@ export function ProgressApp({ jobId }: { jobId: string }) {
 
   return (
     <div className="app progress-app">
-      <ProgressWindow job={job} onClose={stopAndClose} standalone />
+      <ProgressWindow job={job} maxConnections={maxConnections} onClose={stopAndClose} standalone />
     </div>
   );
 }

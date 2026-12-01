@@ -14,11 +14,13 @@ interface ProgressWindowProps {
   onClose: () => void;
   /** True inside its own OS window: no modal backdrop, fills the frame. */
   standalone?: boolean;
+  /** The configured connection count: every slot stays visible, even idle. */
+  maxConnections?: number;
 }
 
 type Tab = 'status' | 'limit' | 'completion';
 
-export function ProgressWindow({ job, onClose, standalone = false }: ProgressWindowProps) {
+export function ProgressWindow({ job, onClose, standalone = false, maxConnections = 0 }: ProgressWindowProps) {
   const [tab, setTab] = useState<Tab>('status');
   const [details, setDetails] = useState(true);
   const [limit, setLimit] = useState(job.speedLimit ? String(job.speedLimit) : '');
@@ -69,6 +71,9 @@ export function ProgressWindow({ job, onClose, standalone = false }: ProgressWin
 
   const percent = (job.status === 'completed' ? 100 : percentOf(job.downloaded, job.size)).toFixed(1);
   const segments = job.segments;
+  // Always show the configured number of connection slots: a job that fell back
+  // to one range still displays all eight (or however many the user chose).
+  const slots = Math.max(1, maxConnections, job.maxConnections ?? 0, segments.length);
   const canResume = job.status !== 'completed' && job.status !== 'downloading' && job.status !== 'connecting';
   const isLive = job.status === 'downloading' || job.status === 'connecting';
 
@@ -350,8 +355,8 @@ export function ProgressWindow({ job, onClose, standalone = false }: ProgressWin
               <>
                 <div className="conn-title">{t('progress.connections')}</div>
                 <div className="conn-bars">
-                  {Array.from({ length: Math.max(segments.length, 1) }).map((_, index) => (
-                    <i key={index} className={segments[index]?.status === 'active' ? 'on' : ''} />
+                  {Array.from({ length: slots }).map((_, index) => (
+                    <i key={index} className={segments.find((seg) => seg.index === index)?.status === 'active' ? 'on' : ''} />
                   ))}
                 </div>
                 <div className="conn-table">
@@ -360,27 +365,32 @@ export function ProgressWindow({ job, onClose, standalone = false }: ProgressWin
                     <span>{t('progress.connDownloaded')}</span>
                     <span>{t('progress.connInfo')}</span>
                   </div>
-                  {segments.length === 0 ? (
-                    <div className="conn-row">
-                      <span className="conn-num">1</span>
-                      <span>{formatSize(job.downloaded)}</span>
-                      <span className="info pending">{t(`progress.seg${job.status === 'downloading' ? 'Active' : 'Pending'}`)}</span>
-                    </div>
-                  ) : (
-                    segments.map((seg) => (
-                      <div className="conn-row" key={seg.index}>
-                        <span className="conn-num">{seg.index + 1}</span>
-                        <span>{formatSize(seg.downloaded)}</span>
-                        <span className={`info ${seg.status}`}>
-                          {t(
-                            `progress.seg${
-                              seg.status === 'done' ? 'Done' : seg.status === 'active' ? 'Active' : seg.status === 'error' ? 'Error' : 'Pending'
-                            }`,
-                          )}
-                        </span>
+                  {Array.from({ length: slots }).map((_, index) => {
+                    const seg = segments.find((item) => item.index === index);
+                    if (seg) {
+                      return (
+                        <div className="conn-row" key={seg.index}>
+                          <span className="conn-num">{seg.index + 1}</span>
+                          <span>{formatSize(seg.downloaded)}</span>
+                          <span className={`info ${seg.status}`}>
+                            {t(
+                              `progress.seg${
+                                seg.status === 'done' ? 'Done' : seg.status === 'active' ? 'Active' : seg.status === 'error' ? 'Error' : 'Pending'
+                              }`,
+                            )}
+                          </span>
+                        </div>
+                      );
+                    }
+                    // Free slots are still listed, so the grid never changes size.
+                    return (
+                      <div className="conn-row" key={`idle-${index}`}>
+                        <span className="conn-num">{index + 1}</span>
+                        <span>{index === 0 ? formatSize(job.downloaded) : formatSize(0)}</span>
+                        <span className="info pending">{t('progress.segIdle')}</span>
                       </div>
-                    ))
-                  )}
+                    );
+                  })}
                 </div>
               </>
             ) : null}

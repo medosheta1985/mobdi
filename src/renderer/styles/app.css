@@ -3469,3 +3469,24 @@ body.window-aux {
   gap: 5px;
   padding-top: 2px;
 }
+
+/* The connection grid stretches with the resized download window: the table
+   takes every remaining pixel of height, and its rows fill the full width. */
+.pw-body {
+  overflow: hidden;
+}
+
+.pw-pane {
+  overflow: auto;
+}
+
+.pw-shared {
+  flex: 1;
+  min-height: 0;
+}
+
+.conn-table {
+  flex: 1;
+  max-height: none;
+  min-height: 90px;
+}

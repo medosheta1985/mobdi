@@ -860,7 +860,9 @@ export default function App() {
         </div>
       ) : null}
 
-      {progressJob ? <ProgressWindow job={progressJob} onClose={() => setProgressId(null)} /> : null}
+      {progressJob ? (
+        <ProgressWindow job={progressJob} maxConnections={settings.maxConnections} onClose={() => setProgressId(null)} />
+      ) : null}
 
       {propertiesJob ? <PropertiesDialog job={propertiesJob} onClose={() => setPropsId(null)} /> : null}
 
