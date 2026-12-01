@@ -206,8 +206,10 @@ export default function App() {
     const names = snapshot?.queues?.map((queue) => queue.name) ?? [];
     if (names.length === 0) return;
     setCustomQueues((current) => {
-      const next = Array.from(new Set([...current, ...names]));
-      if (next.length === current.length) return current;
+      // The engine is the source of truth: queues deleted from the Scheduler
+      // window (or left over from an earlier run) must disappear here too.
+      const next = Array.from(new Set(names));
+      if (next.length === current.length && next.every((name, index) => name === current[index])) return current;
       try {
         localStorage.setItem('mobdi.queues', JSON.stringify(next));
       } catch {
