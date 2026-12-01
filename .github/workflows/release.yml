@@ -45,5 +45,5 @@ jobs:
           if (gh release view $env:GITHUB_REF_NAME 2>$null) {
             gh release upload $env:GITHUB_REF_NAME $asset --clobber
           } else {
-            gh release create $env:GITHUB_REF_NAME $asset --title "Mobdi $version" --notes "Automated build for $env:GITHUB_REF_NAME" --latest
+            gh release create $env:GITHUB_REF_NAME $asset --title "Mobdi $version" --generate-notes --latest
           }

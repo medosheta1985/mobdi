@@ -1252,9 +1252,13 @@ async function checkForUpdates(silent: boolean): Promise<void> {
   const answer = await dialog.showMessageBox({
     type: 'info',
     title: 'مبدع | Mobdi',
-    message: arabic ? `يتوفر إصدار جديد: ${manifest.version}` : `A new version is available: ${manifest.version}`,
-    detail: manifest.notes ?? '',
-    buttons: arabic ? ['تنزيل وتثبيت', 'لاحقًا'] : ['Download and install', 'Later'],
+    message: arabic
+      ? `يتوفر تحديث جديد: الإصدار ${manifest.version}`
+      : `A new update is available: version ${manifest.version}`,
+    detail: `${manifest.notes ?? ''}${manifest.notes ? '\n\n' : ''}${
+      arabic ? `الإصدار الحالي: ${app.getVersion()}` : `Current version: ${app.getVersion()}`
+    }`,
+    buttons: arabic ? ['تحديث', 'إلغاء الأمر'] : ['Update', 'Cancel'],
     defaultId: 0,
     cancelId: 1,
     noLink: true,
@@ -1491,8 +1495,9 @@ async function boot(): Promise<void> {
   // bridge and the first painted window.
   createTray();
   createWindow({ hidden: startupLaunch || engine.getOptions().general.startMinimized });
-  const updateOptions = engine.getOptions().general;
-  if (updateOptions.updateAuto && updateOptions.updateUrl) {
+  // A quiet check on every launch: no UI unless a newer release exists, and no
+  // daily cache — restarting the app later the same day checks again.
+  if (engine.getOptions().general.updateUrl) {
     setTimeout(() => void checkForUpdates(true), 6000).unref?.();
   }
   registerNativeHost();

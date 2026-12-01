@@ -251,14 +251,6 @@ export function OptionsDialog({ options, settings, onClose, onSaved, onDesktopOn
                 </div>
                 <span className="hint">{t('opt.updateUrlHint')}</span>
               </div>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={draft.general.updateAuto}
-                  onChange={(event) => patch('general', { updateAuto: event.target.checked })}
-                />
-                {t('opt.updateAuto')}
-              </label>
 
               <div className="opt-grid2">
                 <label className="field">
