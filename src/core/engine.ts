@@ -1009,8 +1009,32 @@ export class DownloadEngine extends EventEmitter {
     if (pending) await pending;
   }
 
-  async resume(id: string): Promise<void> {
+  /**
+   * Takes a waiting download out of its queue without deleting it: a live
+   * transfer is paused, a queued one simply becomes paused, and the row stays
+   * in the list. This is the "remove from queue" action of the context menu.
+   */
+  unqueue(id: string): void {
     const job = this.getJob(id);
+    if (!job) return;
+    this.manualQueued.delete(id);
+    if (job.status === 'downloading' || job.status === 'connecting') {
+      this.pause(id);
+      return;
+    }
+    if (job.status === 'queued') {
+      job.segments.forEach((seg) => {
+        if (seg.status === 'active') seg.status = 'pending';
+      });
+      job.speed = 0;
+      job.eta = 0;
+      job.connections = 0;
+      job.status = 'paused';
+      this.notify();
+    }
+  }
+
+  async resume(id: string): Promise<void> {    const job = this.getJob(id);
     if (!job || job.status === 'completed') return;
     // Manual intent, so it may run even in a stopped queue; `start()` still
     // applies the slot limit and leaves the item waiting when nothing is free.

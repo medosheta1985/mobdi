@@ -20,6 +20,7 @@ export function defaultSettings(): Settings {
     startOnAdd: true,
     glass: 45,
     theme: 'dark',
+    doubleClickAction: 'open',
   };
 }
 
@@ -37,5 +38,6 @@ export function normalizeSettings(input: Partial<Settings> | undefined): Setting
     glass: Number.isFinite(Number(input.glass)) ? Math.min(100, Math.max(0, Math.round(Number(input.glass)))) : base.glass,
     theme: input.theme === 'light' ? 'light' : 'dark',
     language: input.language === 'ar' ? 'ar' : 'en',
+    doubleClickAction: input.doubleClickAction === 'properties' ? 'properties' : 'open',
   };
 }

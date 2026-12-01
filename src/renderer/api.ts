@@ -256,7 +256,8 @@ type JobAction =
   | 'openWith'
   | 'folder'
   | 'move'
-  | 'location';
+  | 'location'
+  | 'unqueue';
 
 export const api = {
   state: () => request<EngineSnapshot>('/api/state'),

@@ -18,6 +18,8 @@ A desktop download manager in the spirit of Internet Download Manager, built aro
 
 The silent check runs on every launch; when a newer release exists its installer is downloaded in the background, then a prompt with the version, the release notes and **Update / Cancel** appears once it is ready.
 
+![The grid context menu](docs/screenshots/context-menu.png)
+
 ---
 
 ## Stack
@@ -231,7 +233,7 @@ Phase 3 adds 16 more (60 total): HLS master/media playlists (resolutions, frame 
 - **Completion actions:** per-download “options on completion” (show dialog, disconnect network/VPN, exit app, shut down, sleep, hibernate, force) are saved on the download and carried out by the Electron host — with a native confirmation before anything destructive runs.
 - **Keyboard:** Ctrl+N / F3 new download, Ctrl+A select all, Delete remove selected, Escape close menus, Ctrl+F… search focus is not bound (the field is always visible).
 - **Floating drop target:** draggable orb that accepts dropped links and opens the file-info dialog prefilled.
-- **Context menu:** Open, Open folder, Download again, Resume, Stop, Refresh address, Remove, Properties.
+- **Context menu:** Open, Open with…, Open folder, Move or rename the file (native Save-as), Download again, Resume, Refresh address, Move to queue (an inline submenu with every queue name plus “New queue…”), Remove from queue, Remove, Properties, and a Double-click submenu that switches between opening the file and opening its properties. Finished and unfinished rows disable exactly the actions that cannot apply to them.
 
 ### Local bridge
 

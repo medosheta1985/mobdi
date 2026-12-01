@@ -603,9 +603,25 @@ export default function App() {
       case 'open':
         openJob(job);
         return;
+      case 'openWith':
+        void safe(async () => {
+          try {
+            await api.job(job.id, 'openWith');
+          } catch {
+            onDesktopOnly();
+          }
+        });
+        return;
       case 'openFolder':
         openFolder(job);
         return;
+      case 'relocate': {
+        const picked = await api.pick('file', job.savePath).catch(() => null);
+        if (!picked || picked.unsupported || !picked.path) return;
+        await safe(() => api.job(job.id, 'location', { path: picked.path }));
+        pushToast(t('toast.relocated'));
+        return;
+      }
       case 'resume':
         await safe(() => api.job(job.id, 'start'));
         return;
@@ -628,7 +644,27 @@ export default function App() {
       case 'moveQueue':
         setQueueRequest(job);
         return;
+      case 'moveQueueNew':
+        setQueueRequest(job);
+        return;
+      case 'unqueue':
+        await safe(() => api.job(job.id, 'unqueue'));
+        pushToast(t('toast.unqueued'));
+        return;
+      case 'dbl:open':
+        await safe(() => api.updateSettings({ doubleClickAction: 'open' }));
+        pushToast(t('toast.dblOpen'));
+        return;
+      case 'dbl:properties':
+        await safe(() => api.updateSettings({ doubleClickAction: 'properties' }));
+        pushToast(t('toast.dblProperties'));
+        return;
       default:
+        if (action.startsWith('queue:')) {
+          const queue = action.slice('queue:'.length);
+          await safe(() => api.job(job.id, 'options', { queue }));
+          pushToast(t('toast.queueMoved'));
+        }
         return;
     }
   };
@@ -722,7 +758,11 @@ export default function App() {
             }
             onSelectMany={(ids) => setSelected(ids)}
             onOpen={(job) => {
-              if (!openProgressWindow(job.id)) setProgressId(job.id);
+              if (settings.doubleClickAction === 'properties' || job.status !== 'completed') {
+                setPropsId(job.id);
+                return;
+              }
+              openJob(job);
             }}
             onContext={(job, x, y) => setCtx({ job, x, y })}
           />
@@ -869,8 +909,9 @@ export default function App() {
         <ContextMenu
           x={ctx.x}
           y={ctx.y}
-          canResume={ctx.job.status !== 'completed' && ctx.job.status !== 'downloading'}
-          canStop={ctx.job.status === 'downloading' || ctx.job.status === 'connecting' || ctx.job.status === 'queued'}
+          job={ctx.job}
+          queues={snapshot.queues.map((queue) => queue.name)}
+          doubleClickAction={settings.doubleClickAction}
           onAction={(action) => void contextAction(action)}
           onClose={() => setCtx(null)}
         />

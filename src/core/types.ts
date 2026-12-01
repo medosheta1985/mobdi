@@ -437,6 +437,8 @@ export interface Settings {
   glass: number;
   /** Panel palette: the dark cyber theme or the white glass one. */
   theme: 'dark' | 'light';
+  /** What a double-click on a grid row does: open the file or its properties. */
+  doubleClickAction: 'open' | 'properties';
 }
 
 export interface GlobalStats {

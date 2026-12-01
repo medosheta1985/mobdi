@@ -52,4 +52,12 @@ describe('queue order', () => {
     expect(after[after.length - 2].id).toBe(lastBefore.id);
     expect(engine.getJob(moved.id)?.queue).toBe('Sync');
   });
+
+  it('removes a waiting download from its queue without deleting it', async () => {
+    const job = await add('unqueue-me');
+    expect(engine.getJob(job.id)?.status).toBe('queued');
+    engine.unqueue(job.id);
+    expect(engine.getJob(job.id)).toBeTruthy();
+    expect(engine.getJob(job.id)?.status).toBe('paused');
+  });
 });

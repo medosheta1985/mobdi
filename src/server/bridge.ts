@@ -1004,6 +1004,10 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
               send(response, 200, await engine.relocateJobFile(id, { dir, filename }));
               return;
             }
+            case 'unqueue':
+              engine.unqueue(id);
+              send(response, 200, engine.getSnapshot());
+              return;
             case 'refresh': {
               const body = await readJson<{ url?: string; headers?: Record<string, string>; start?: boolean }>(request);
               if (!body.url) {

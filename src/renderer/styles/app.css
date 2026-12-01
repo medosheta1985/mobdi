@@ -1948,6 +1948,8 @@ select.input {
   border: 1px solid rgba(0, 240, 255, 0.3);
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7), 0 0 30px -14px rgba(0, 240, 255, 0.6);
   animation: pop-in 0.12s ease-out;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
 }
 
 .ctx-item {
@@ -1990,6 +1992,38 @@ select.input {
   place-items: center;
   color: #7fd7ff;
   flex: none;
+}
+
+/* Nested actions (queue names, double-click behaviour) expand inline. */
+.ctx-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 4px 4px 10px;
+  padding: 3px 4px;
+  border-inline-start: 1px solid rgba(120, 200, 255, 0.24);
+  background: rgba(4, 8, 18, 0.36);
+  border-radius: 8px;
+}
+
+.ctx-sub .ctx-item {
+  font-size: 11px;
+  padding: 5px 8px;
+}
+
+.ctx-check {
+  width: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--cyan);
+  flex: none;
+}
+
+.ctx-chevron {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  opacity: 0.65;
 }
 
 /* --------------------------------------------------------------- toasts */
