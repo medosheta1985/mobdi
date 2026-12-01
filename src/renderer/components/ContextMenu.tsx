@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { builtinQueueKey } from '../../core/queues';
 import { t } from '../i18n';
 import {
   CheckIcon,
@@ -80,7 +81,10 @@ export function ContextMenu({ x, y, job, queues, doubleClickAction, onAction, on
       label: t('ctx.moveQueue'),
       icon: <FolderIcon size={13} />,
       disabled: completed,
-      children: queues.map((name) => ({ action: `queue:${name}`, label: name, checked: name === job.queue })),
+      children: queues.map((name) => {
+        const builtin = builtinQueueKey(name);
+        return { action: `queue:${name}`, label: builtin ? t(builtin) : name, checked: name === job.queue };
+      }),
     },
     { action: 'unqueue', label: t('ctx.unqueue'), icon: <CloseCircleIcon size={13} />, disabled: completed },
     { separator: true },

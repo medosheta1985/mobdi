@@ -296,6 +296,12 @@ textarea {
   opacity: 0.65;
 }
 
+/* In Arabic the flyout opens to the left, so the chevron must point left too. */
+[dir='rtl'] .menu-chevron svg,
+[dir='rtl'] .ctx-chevron svg {
+  transform: scaleX(-1);
+}
+
 /* -------------------------------------------------------------- toolbar */
 
 .toolbar-shell {

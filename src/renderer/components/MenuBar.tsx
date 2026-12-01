@@ -134,8 +134,8 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
           kind: 'item',
           label: t('menu.language'),
           children: [
-            { label: 'English', action: 'lang:en', checked: language === 'en' },
-            { label: 'العربية', action: 'lang:ar', checked: language === 'ar' },
+            { label: t('lang.english'), action: 'lang:en', checked: language === 'en' },
+            { label: t('lang.arabic'), action: 'lang:ar', checked: language === 'ar' },
           ],
         },
       ],

@@ -106,7 +106,7 @@ When a newer version is announced, Mobdi downloads the installer **automatically
 
 ## Publishing an update
 
-One command bumps the version, builds the renderer/Electron bundles and the NSIS installer locally, commits the version, and uploads the installer to a GitHub release with the generated release notes:
+One command bumps the version, builds the renderer/Electron bundles and the NSIS installer locally, commits the version, and uploads the installer to a GitHub release with the generated release notes. **Nothing is uploaded until you run it yourself**: double-click `publish-update.cmd` in the project root (a desktop shortcut is created too), or run `npm run publish:update` from a terminal.
 
 ```bash
 npm run publish:update                 # 1.0.0 -> 1.0.1
