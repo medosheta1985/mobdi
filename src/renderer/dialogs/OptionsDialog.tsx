@@ -235,15 +235,20 @@ export function OptionsDialog({ options, settings, onClose, onSaved, onDesktopOn
 
               <div className="field">
                 <label htmlFor="opt-update-url">{t('opt.updateUrl')}</label>
-                <input
-                  id="opt-update-url"
-                  className="input"
-                  value={draft.general.updateUrl}
-                  placeholder="https://…/latest.json"
-                  style={{ direction: 'ltr' }}
-                  spellCheck={false}
-                  onChange={(event) => patch('general', { updateUrl: event.target.value })}
-                />
+                <div className="input-row">
+                  <input
+                    id="opt-update-url"
+                    className="input"
+                    value={draft.general.updateUrl}
+                    placeholder="https://api.github.com/repos/…/releases/latest"
+                    style={{ direction: 'ltr' }}
+                    spellCheck={false}
+                    onChange={(event) => patch('general', { updateUrl: event.target.value })}
+                  />
+                  <button type="button" className="btn" onClick={() => void window.mobdi?.checkUpdates?.()}>
+                    {t('opt.checkNow')}
+                  </button>
+                </div>
                 <span className="hint">{t('opt.updateUrlHint')}</span>
               </div>
               <label className="check">

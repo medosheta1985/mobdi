@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer, Electron bundle and extension
+        run: npm run build
+
+      - name: Build the native-messaging host
+        run: npm run build:host
+
+      - name: Fetch the bundled yt-dlp and aria2
+        run: |
+          npm run fetch:ytdlp
+          npm run fetch:aria2
+
+      - name: Package the NSIS installer
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Attach the installer to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $asset = "release/Mobdi-Setup-$version.exe"
+          if (gh release view $env:GITHUB_REF_NAME 2>$null) {
+            gh release upload $env:GITHUB_REF_NAME $asset --clobber
+          } else {
+            gh release create $env:GITHUB_REF_NAME $asset --title "Mobdi $version" --notes "Automated build for $env:GITHUB_REF_NAME" --latest
+          }

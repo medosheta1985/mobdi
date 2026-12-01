@@ -1,8 +1,45 @@
 import { describe, expect, it } from 'vitest';
 
+import { defaultOptions } from '../src/core/options';
 import { compareVersions, isNewerVersion, parseUpdateManifest } from '../src/core/updates';
 
 describe('update manifest', () => {
+  it('ships an enabled GitHub release feed by default', () => {
+    const options = defaultOptions();
+    expect(options.general.updateUrl).toContain('api.github.com');
+    expect(options.general.updateAuto).toBe(true);
+  });
+
+  it('parses a GitHub latest-release payload', () => {
+    const digest = 'b'.repeat(64);
+    const manifest = parseUpdateManifest(
+      JSON.stringify({
+        tag_name: 'v1.2.0',
+        body: 'release notes',
+        assets: [
+          { name: 'Mobdi-Setup-1.2.0.exe.blockmap', browser_download_url: 'https://github.com/x/y/releases/download/v1.2.0/a.blockmap' },
+          {
+            name: 'Mobdi-Setup-1.2.0.exe',
+            browser_download_url: 'https://github.com/x/y/releases/download/v1.2.0/Mobdi-Setup-1.2.0.exe',
+            digest: `sha256:${digest}`,
+          },
+        ],
+      }),
+    );
+    expect(manifest).toEqual({
+      version: '1.2.0',
+      url: 'https://github.com/x/y/releases/download/v1.2.0/Mobdi-Setup-1.2.0.exe',
+      notes: 'release notes',
+      sha256: digest,
+    });
+  });
+
+  it('rejects a GitHub release without an installer asset', () => {
+    expect(
+      parseUpdateManifest(JSON.stringify({ tag_name: 'v1.2.0', assets: [{ name: 'notes.txt', browser_download_url: 'https://x/y.txt' }] })),
+    ).toBeNull();
+  });
+
   it('parses a valid feed entry', () => {
     const manifest = parseUpdateManifest(
       JSON.stringify({

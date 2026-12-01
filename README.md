@@ -8,6 +8,12 @@ A desktop download manager in the spirit of Internet Download Manager, built aro
 
 **Phase 3 (this repository):** a Manifest V3 browser extension for Chromium and Firefox with native messaging + authenticated loopback fallback, an in-page media panel, download interception, HLS `.m3u8` / DASH `.mpd` parsing and segment downloading muxed through a bundled FFmpeg, and command-line arguments for URL, folder, name, queue, start and shutdown actions.
 
+## Screenshots
+
+| Main window | Download properties |
+| --- | --- |
+| ![Mobdi main window](docs/screenshots/main.png) | ![Download properties](docs/screenshots/properties.png) |
+
 ---
 
 ## Stack
@@ -82,13 +88,15 @@ Then open `http://127.0.0.1:5173/?bridge=http://127.0.0.1:6390`.
 
 ## Updates
 
-The app can check a feed you host (no store account or signing certificate needed for the check itself):
+Mobdi ships with a built-in update checker wired to this repository's **latest GitHub release** (`https://api.github.com/repos/medosheta1985/mobdi/releases/latest`). It runs from **Help → Check for updates…**, from **Options → General → Check now**, or automatically on launch when **Check for updates on launch** is enabled.
+
+The updater also accepts a plain manifest you host instead:
 
 ```json
 { "version": "1.0.1", "url": "https://example.com/Mobdi-Setup-1.0.1.exe", "notes": "…", "sha256": "optional" }
 ```
 
-Put the URL in **Options → General → Update feed** and enable **Check for updates on launch**, or run **Help → Check for updates…**. When the feed announces a newer version, Mobdi downloads the installer (through the configured proxy) and starts it in silent mode only after the user agrees. Code signing is still required to avoid the Windows SmartScreen warning on other machines.
+When a newer version is announced, Mobdi downloads the installer through the configured proxy (verifying the asset's SHA-256 when GitHub publishes one) and starts it in silent mode only after the user agrees. Code signing is still required to avoid the Windows SmartScreen warning on other machines.
 
 ## Browser extension (Phase 3)
 
@@ -200,7 +208,7 @@ Phase 3 adds 16 more (60 total): HLS master/media playlists (resolutions, frame 
 - **Site Grabber wizard** (Tasks → Site grabber, or the sidebar entry): four steps — start URL and project, presets (images / offline mirror / media / custom) with flat or mirrored saves and offline link rewriting, crawl depth (internal/external), same-domain and popup rules, extension/wildcard/min-max size filters — then a results tree grouped by page with checkboxes and “Download selected”. Crawling is bounded (60 pages / 600 files) and runs inside the desktop host.
 - **Queue engine:** every queue now carries its own concurrency limit (defaults: main 4, sync 2, custom 4) applied by the queue runner alongside the global simultaneous-downloads limit; batch and grabber jobs can target any queue.
 - **Adaptive streams:** a `.m3u8` or `.mpd` URL (typed, pasted, sent by the extension or passed on the CLI) switches the file-info dialog to a stream panel with quality selection and an MP4/MKV choice. The engine parses master/media playlists and DASH SegmentTemplate/SegmentList manifests, downloads video and audio segments concurrently, and muxes them into one file with FFmpeg. The container default lives in Options → Downloads.
-- **Proxy & update checker:** the engine sends downloads, probes and stream segments through the configured HTTP/HTTPS proxy, and Help → Check for updates reads a `latest.json` feed (Options → General). A newer version is downloaded and the installer is started only after confirmation.
+- **Proxy & update checker:** the engine sends downloads, probes and stream segments through the configured HTTP/HTTPS proxy, and Help → Check for updates (or the Options button) reads this repository's latest GitHub release (or a `latest.json` feed you host). A newer version is downloaded — SHA-256 verified when GitHub publishes a digest — and the installer is started only after confirmation.
 - **Browser extension & native messaging:** `extension/` builds a Chromium MV3 extension and a Firefox MV3 variant. It intercepts matching downloads (extension list, `Content-Disposition: attachment`, or media MIME), cancels the browser copy, and forwards URL, cookies, referrer, user agent and filename to Mobdi. It also injects a floating glass panel over detected `<video>`/`<audio>` players and HLS/DASH manifests, lists available qualities and sizes, and offers one-click and “Download all”. The primary transport is a standalone `mobdi-host.exe` Native Messaging host registered automatically under Chrome/Edge/Brave/Chromium/Opera/Firefox; when it is unavailable the extension falls back to the loopback bridge using the token shown in Options → General.
 - **CLI:** `Mobdi.exe [url] --save=<dir> --filename=<name> --queue=<name> --format=mp4|mkv --stream --start --now --shutdown --exit --help`. A second launch forwards the arguments to the running instance; `--shutdown`/`--exit` set the job’s completion action.
 - **Completion actions:** per-download “options on completion” (show dialog, disconnect network/VPN, exit app, shut down, sleep, hibernate, force) are saved on the download and carried out by the Electron host — with a native confirmation before anything destructive runs.

@@ -1215,7 +1215,15 @@ async function checkForUpdates(silent: boolean): Promise<void> {
   }
   let text = '';
   try {
-    const response = await proxiedFetch(feed, { headers: { 'cache-control': 'no-cache' } });
+    // GitHub's release feed needs its API media type; a hand-hosted latest.json
+    // does not care about the extra header.
+    const github = /api\.github\.com/i.test(feed);
+    const response = await proxiedFetch(feed, {
+      headers: {
+        'cache-control': 'no-cache',
+        ...(github ? { accept: 'application/vnd.github+json' } : {}),
+      },
+    });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     text = await response.text();
   } catch (error) {
@@ -1263,6 +1271,27 @@ async function checkForUpdates(silent: boolean): Promise<void> {
       error instanceof Error ? error.message : String(error),
     );
     return;
+  }
+  if (manifest.sha256) {
+    try {
+      const actual = await new Promise<string>((resolve, reject) => {
+        const hash = crypto.createHash('sha256');
+        const stream = fs.createReadStream(target);
+        stream.on('data', (chunk) => hash.update(chunk));
+        stream.on('end', () => resolve(hash.digest('hex')));
+        stream.on('error', reject);
+      });
+      if (actual !== manifest.sha256) {
+        await fs.promises.rm(target, { force: true }).catch(() => undefined);
+        await say(
+          arabic ? 'ملف التحديث تالف (البصمة غير مطابقة).' : 'The update file is corrupt (checksum mismatch).',
+          `${actual} ≠ ${manifest.sha256}`,
+        );
+        return;
+      }
+    } catch {
+      /* the checksum is advisory: install anyway if the hash cannot be read */
+    }
   }
   appendLog(`update: installing ${manifest.version} from ${manifest.url}`);
   spawn(target, ['/S'], { detached: true, stdio: 'ignore' }).unref();

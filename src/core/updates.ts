@@ -17,6 +17,9 @@ export interface UpdateManifest {
   sha256?: string;
 }
 
+/** The public "latest release" feed of this project. */
+export const DEFAULT_UPDATE_FEED = 'https://api.github.com/repos/medosheta1985/mobdi/releases/latest';
+
 const VERSION = /^v?\d+(?:\.\d+){0,3}(?:[-+][0-9a-z.-]+)?$/i;
 
 /** Parses and validates a manifest; null when it cannot be trusted. */
@@ -29,6 +32,27 @@ export function parseUpdateManifest(text: string): UpdateManifest | null {
   }
   if (!data || typeof data !== 'object') return null;
   const record = data as Record<string, unknown>;
+
+  // A GitHub "latest release" payload: tag_name + assets[].browser_download_url.
+  if (typeof record.tag_name === 'string') {
+    const version = record.tag_name.trim().replace(/^v/i, '');
+    if (!VERSION.test(version)) return null;
+    const assets = Array.isArray(record.assets) ? (record.assets as Record<string, unknown>[]) : [];
+    const installer = assets.find((asset) => {
+      if (!asset || typeof asset !== 'object') return false;
+      const name = typeof asset.name === 'string' ? asset.name : '';
+      const url = typeof asset.browser_download_url === 'string' ? asset.browser_download_url : '';
+      return /\.exe$/i.test(name) && /^https?:\/\//i.test(url);
+    });
+    if (!installer || typeof installer.browser_download_url !== 'string') return null;
+    const digest =
+      typeof installer.digest === 'string' && /^sha256:[0-9a-f]{64}$/i.test(installer.digest)
+        ? installer.digest.slice(7).toLowerCase()
+        : undefined;
+    const notes = typeof record.body === 'string' ? record.body.slice(0, 4000) : undefined;
+    return { version, url: installer.browser_download_url, notes, sha256: digest };
+  }
+
   const version = typeof record.version === 'string' ? record.version.trim().replace(/^v/i, '') : '';
   const url = typeof record.url === 'string' ? record.url.trim() : '';
   if (!VERSION.test(version)) return null;

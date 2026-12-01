@@ -9,6 +9,7 @@ import type {
   ProxyEntry,
   SiteLogin,
 } from './types';
+import { DEFAULT_UPDATE_FEED } from './updates';
 
 /** Auto-capture extension list from the IDM-compatible defaults. */
 export const DEFAULT_EXTENSIONS = [
@@ -141,8 +142,8 @@ export function defaultOptions(downloadDir = path.join(os.homedir(), 'Downloads'
       forceKey: 'none',
       startMinimized: false,
       extensionToken: '',
-      updateUrl: '',
-      updateAuto: false,
+      updateUrl: DEFAULT_UPDATE_FEED,
+      updateAuto: true,
     },
     fileTypes: {
       extensions: [...DEFAULT_EXTENSIONS],
@@ -231,10 +232,13 @@ export function normalizeOptions(input: Partial<Options> | undefined | null, dow
       forceKey: key(general.forceKey),
       startMinimized: Boolean(general.startMinimized),
       extensionToken: typeof general.extensionToken === 'string' ? general.extensionToken.trim().slice(0, 128) : '',
-      updateUrl: /^https?:\/\//i.test(String(general.updateUrl ?? '').trim())
-        ? String(general.updateUrl).trim().slice(0, 512)
-        : '',
-      updateAuto: Boolean(general.updateAuto),
+      updateUrl:
+        general.updateUrl === undefined
+          ? base.general.updateUrl
+          : /^https?:\/\//i.test(String(general.updateUrl).trim())
+            ? String(general.updateUrl).trim().slice(0, 512)
+            : '',
+      updateAuto: general.updateAuto === undefined ? base.general.updateAuto : Boolean(general.updateAuto),
     },
     fileTypes: {
       extensions: fileTypes.extensions === undefined ? [...DEFAULT_EXTENSIONS] : normalizeExtensions(fileTypes.extensions),
