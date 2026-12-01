@@ -19,4 +19,6 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Tests
-        run: npm test
+        # Serialized files: the real-HTTP integration suites starve each other's
+        # hook timers when many Vitest workers run at once on a 2-core runner.
+        run: npx vitest run --no-file-parallelism
