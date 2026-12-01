@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCategory } from '../core/categories';
 import { planDuplicateAnswer, resolveDuplicateRule } from '../core/duplicates';
 import { planCompletion } from '../core/lifecycle';
-import { MAIN_QUEUE, SYNC_QUEUE, builtinQueueKey, normalizeQueueName, queueFromSelection, queueSelectionId } from '../core/queues';
+import { builtinQueueKey, normalizeQueueName, queueFromSelection } from '../core/queues';
 import {
   api,
   appVersion as fetchAppVersion,
@@ -40,7 +40,6 @@ import { ProgressWindow } from './dialogs/ProgressWindow';
 import { PropertiesDialog } from './dialogs/PropertiesDialog';
 import { QueueAssignDialog } from './dialogs/QueueAssignDialog';
 import { QueueManager } from './dialogs/QueueManager';
-import { QueueNameDialog } from './dialogs/QueueNameDialog';
 import { setLanguage, t, type Lang } from './i18n';
 
 interface FileInfoRequest {
@@ -97,7 +96,6 @@ export default function App() {
   const [infoKind, setInfoKind] = useState<InfoKind | null>(null);
   const [completeJob, setCompleteJob] = useState<DownloadJob | null>(null);
   const [ctx, setCtx] = useState<{ x: number; y: number; job: DownloadJob } | null>(null);
-  const [queuePromptOpen, setQueuePromptOpen] = useState(false);
   const [appVersion, setAppVersion] = useState('');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -435,28 +433,6 @@ export default function App() {
     pushToast(`${t('toast.queueAdded')}: ${clean}`);
   };
 
-  const promptNewQueue = () => setQueuePromptOpen(true);
-
-  /** Deletes the custom queue selected in the sidebar; its files move to Main. */
-  const deleteSelectedQueue = async () => {
-    const name = queueFromSelection(category);
-    if (!name || name === MAIN_QUEUE || name === SYNC_QUEUE) return;
-    if (!customQueues.includes(name)) return;
-    if (!window.confirm(t('sidebar.deleteQueueConfirm').replace('{name}', name))) return;
-    await safe(() => api.removeQueue(name));
-    setCustomQueues((current) => {
-      const next = current.filter((item) => item !== name);
-      try {
-        localStorage.setItem('mobdi.queues', JSON.stringify(next));
-      } catch {
-        /* storage disabled */
-      }
-      return next;
-    });
-    if (category === queueSelectionId(name)) setCategory('all');
-    pushToast(t('toast.queueDeleted'));
-  };
-
   const safe = async (task: () => Promise<unknown>) => {
     try {
       return await task();
@@ -506,8 +482,8 @@ export default function App() {
       setSidebarOpen((value) => !value);
       return;
     }
-    if (action === 'toggle:theme') {
-      await safe(() => api.updateSettings({ theme: theme === 'dark' ? 'light' : 'dark' }));
+    if (action.startsWith('theme:')) {
+      await safe(() => api.updateSettings({ theme: action.slice(6) as 'dark' | 'light' }));
       return;
     }
 
@@ -706,9 +682,6 @@ export default function App() {
   const progressJob = jobs.find((job) => job.id === progressId) ?? null;
   const propertiesJob = jobs.find((job) => job.id === propsId) ?? null;
   const queueScope = queueFromSelection(category);
-  const canDeleteQueue = Boolean(
-    queueScope && queueScope !== MAIN_QUEUE && queueScope !== SYNC_QUEUE && customQueues.includes(queueScope),
-  );
   const scopeLabel =
     queueScope !== null
       ? builtinQueueKey(queueScope)
@@ -741,6 +714,7 @@ export default function App() {
       <TitleBar />
       <MenuBar
         language={language}
+        theme={theme ?? 'dark'}
         columns={columns}
         sidebarOpen={sidebarOpen}
         onAction={(action) => void handleAction(action)}
@@ -754,7 +728,6 @@ export default function App() {
             active={category}
             custom={customCategories}
             queues={customQueues}
-            canDeleteQueue={canDeleteQueue}
             onSelect={(id) => {
               if (id === 'grabber') {
                 setGrabberOpen(true);
@@ -762,8 +735,6 @@ export default function App() {
               }
               setCategory(id);
             }}
-            onAddQueue={promptNewQueue}
-            onDeleteQueue={() => void deleteSelectedQueue()}
           />
         ) : null}
         <div className="content">
@@ -932,17 +903,6 @@ export default function App() {
           onAddQueue={addQueue}
           onClose={() => setQueueRequest(null)}
           onNotice={pushToast}
-        />
-      ) : null}
-
-      {queuePromptOpen ? (
-        <QueueNameDialog
-          title={t('sidebar.addQueue')}
-          onSubmit={(name) => {
-            setQueuePromptOpen(false);
-            void addQueue(name);
-          }}
-          onClose={() => setQueuePromptOpen(false)}
         />
       ) : null}
 

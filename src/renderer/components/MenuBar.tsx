@@ -12,6 +12,7 @@ export interface ColumnVisibility {
 
 interface MenuBarProps {
   language: Lang;
+  theme: 'dark' | 'light';
   columns: ColumnVisibility;
   sidebarOpen: boolean;
   onAction: (action: string) => void;
@@ -32,7 +33,7 @@ interface MenuEntry {
   children?: MenuChild[];
 }
 
-export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarProps) {
+export function MenuBar({ language, theme, columns, sidebarOpen, onAction }: MenuBarProps) {
   const [open, setOpen] = useState<string | null>(null);
   const [openSub, setOpenSub] = useState<string | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -129,7 +130,14 @@ export function MenuBar({ language, columns, sidebarOpen, onAction }: MenuBarPro
         { kind: 'sep' },
         { kind: 'item', label: t('menu.categories'), action: 'toggle:sidebar', checked: sidebarOpen },
         { kind: 'sep' },
-        { kind: 'item', label: t('menu.toggleTheme'), action: 'toggle:theme' },
+        {
+          kind: 'item',
+          label: t('menu.themes'),
+          children: [
+            { label: t('opt.theme.dark'), action: 'theme:dark', checked: theme === 'dark' },
+            { label: t('opt.theme.light'), action: 'theme:light', checked: theme === 'light' },
+          ],
+        },
         {
           kind: 'item',
           label: t('menu.language'),

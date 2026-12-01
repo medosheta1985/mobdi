@@ -12,11 +12,8 @@ import {
   DocIcon,
   DotIcon,
   FilmIcon,
-  FolderIcon,
   MusicIcon,
-  PlusIcon,
   SparkIcon,
-  TrashIcon,
 } from './Icons';
 
 interface SidebarProps {
@@ -24,10 +21,7 @@ interface SidebarProps {
   active: string;
   custom: string[];
   queues: string[];
-  canDeleteQueue: boolean;
   onSelect: (id: string) => void;
-  onAddQueue: () => void;
-  onDeleteQueue: () => void;
 }
 
 const CATEGORY_ICONS: Record<string, JSX.Element> = {
@@ -45,16 +39,7 @@ function categoryLabel(id: string, custom: string[]): string {
   return category ? t(`category.${category.id}`) : id;
 }
 
-export function Sidebar({
-  jobs,
-  active,
-  custom,
-  queues,
-  canDeleteQueue,
-  onSelect,
-  onAddQueue,
-  onDeleteQueue,
-}: SidebarProps) {
+export function Sidebar({ jobs, active, custom, queues, onSelect }: SidebarProps) {
   const unfinished = jobs.filter((job) => job.status !== 'completed').length;
   const finished = jobs.filter((job) => job.status === 'completed').length;
   // Queue badges count work still to do; completed jobs live in «المكتملة».
@@ -101,13 +86,6 @@ export function Sidebar({
 
   const queueEntries = [
     {
-      id: 'grabber',
-      label: t('sidebar.grabber'),
-      count: 0,
-      color: '#a855f7',
-      icon: <FolderIcon size={15} />,
-    },
-    {
       id: queueSelectionId(MAIN_QUEUE),
       label: t('sidebar.mainQueue'),
       count: inMainQueue,
@@ -152,17 +130,8 @@ export function Sidebar({
         </button>
       ))}
       <div className="sb-sep" />
-      <div className="sb-head sb-head-action">
+      <div className="sb-head">
         <span>{t('sidebar.queue')}</span>
-        <button
-          type="button"
-          className="sb-add"
-          title={t('sidebar.addQueue')}
-          aria-label={t('sidebar.addQueue')}
-          onClick={onAddQueue}
-        >
-          <PlusIcon size={13} />
-        </button>
       </div>
       {queueEntries.map((queue) => (
         <button
@@ -177,16 +146,6 @@ export function Sidebar({
           <span className="sb-count">{queue.count}</span>
         </button>
       ))}
-      <button
-        type="button"
-        className="sb-action"
-        disabled={!canDeleteQueue}
-        onClick={onDeleteQueue}
-        title={t('sidebar.deleteQueue')}
-      >
-        <TrashIcon size={12} />
-        <span>{t('sidebar.deleteQueue')}</span>
-      </button>
     </aside>
   );
 }

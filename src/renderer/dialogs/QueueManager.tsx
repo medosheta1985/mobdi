@@ -4,10 +4,11 @@ import { api } from '../api';
 import { fitWidth } from '../columnFit';
 import type { EngineSnapshot, QueueConfig, SchedulerTask } from '../api';
 import { normalizePost } from '../../core/scheduler';
-import { MAIN_QUEUE, builtinQueueKey, queuePendingJobs } from '../../core/queues';
+import { MAIN_QUEUE, SYNC_QUEUE, builtinQueueKey, normalizeQueueName, queuePendingJobs } from '../../core/queues';
 import { formatEta, formatSize, formatSpeed } from '../format';
 import { t } from '../i18n';
 import { CloseIcon } from '../components/Icons';
+import { QueueNameDialog } from './QueueNameDialog';
 
 interface QueueManagerProps {
   snapshot: EngineSnapshot;
@@ -72,6 +73,7 @@ type Tab = 'schedule' | 'files';
 export function QueueManager({ snapshot, onClose, onNotice, standalone = false }: QueueManagerProps) {
   const [tab, setTab] = useState<Tab>('schedule');
   const [queue, setQueue] = useState(MAIN_QUEUE);
+  const [newListOpen, setNewListOpen] = useState(false);
   const [action, setAction] = useState<SchedulerTask['action']>('startQueue');
   const [date, setDate] = useState(today);
   const [time, setTime] = useState(nextHour);
@@ -232,9 +234,8 @@ export function QueueManager({ snapshot, onClose, onNotice, standalone = false }
     }
   };
 
-  const newList = async () => {
-    const name = window.prompt(t('qman.newListPrompt'));
-    const clean = name?.trim();
+  const createList = async (name: string) => {
+    const clean = normalizeQueueName(name);
     if (!clean) return;
     try {
       await api.setQueueConfig(clean, { limit: 4 });
@@ -244,6 +245,21 @@ export function QueueManager({ snapshot, onClose, onNotice, standalone = false }
       onNotice(issue instanceof Error ? issue.message : String(issue));
     }
   };
+
+  const removeList = async () => {
+    if (queue === MAIN_QUEUE || queue === SYNC_QUEUE) return;
+    if (!queues.some((item) => item.name === queue)) return;
+    if (!window.confirm(t('qman.removeListConfirm').replace('{name}', queueLabel(queue)))) return;
+    try {
+      await api.removeQueue(queue);
+      setQueue(MAIN_QUEUE);
+      onNotice(t('qman.listRemoved'));
+    } catch (issue) {
+      onNotice(issue instanceof Error ? issue.message : String(issue));
+    }
+  };
+
+  const canRemoveList = queue !== MAIN_QUEUE && queue !== SYNC_QUEUE && queues.some((item) => item.name === queue);
 
   const panel = (
     <div
@@ -279,8 +295,16 @@ export function QueueManager({ snapshot, onClose, onNotice, standalone = false }
             </button>
           ))}
           <div className="qman-side-foot">
-            <button type="button" className="btn" onClick={() => void newList()}>
+            <button type="button" className="btn" onClick={() => setNewListOpen(true)}>
               ＋ {t('qman.newList')}
+            </button>
+            <button
+              type="button"
+              className="btn danger"
+              disabled={!canRemoveList}
+              onClick={() => void removeList()}
+            >
+              {t('qman.removeList')}
             </button>
           </div>
         </aside>
@@ -622,6 +646,17 @@ export function QueueManager({ snapshot, onClose, onNotice, standalone = false }
           {t('common.close')}
         </button>
       </div>
+
+      {newListOpen ? (
+        <QueueNameDialog
+          title={t('qman.newList')}
+          onSubmit={(name) => {
+            setNewListOpen(false);
+            void createList(name);
+          }}
+          onClose={() => setNewListOpen(false)}
+        />
+      ) : null}
     </div>
   );
 
