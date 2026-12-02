@@ -64,11 +64,6 @@
       }
     ],
     "asar": true,
-    "compression": "maximum",
-    "electronLanguages": [
-      "en-US",
-      "ar"
-    ],
     "fileAssociations": [
       {
         "ext": "torrent",
