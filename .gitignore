@@ -16,6 +16,10 @@ build/
 extension/dist/
 extension/firefox/
 
+# The publish tool is shipped inside the project folder (binary copies)
+Mobdi-Publish.exe
+أداة رفع مبدع.exe
+
 # Local scratch files
 2020
 2660

@@ -106,7 +106,7 @@ When a newer version is announced, the prompt asks whether to download it. On **
 
 ## Publishing an update
 
-One command bumps the version, builds the renderer/Electron bundles and the NSIS installer locally, commits the version, and uploads the installer to a GitHub release with the generated release notes. **Nothing is uploaded until you run it yourself**: double-click **`Mobdi-Publish.exe`** on the desktop (it shows every build stage, a live upload percentage and a final success message), double-click `publish-update.cmd` in the project root, or run `npm run publish:update` from a terminal.
+One command bumps the version, builds the renderer/Electron bundles and the NSIS installer locally, commits the version, and uploads the installer to a GitHub release with the generated release notes. **Nothing is uploaded until you run it yourself**: the tool now also lives **inside the project folder** as `Mobdi-Publish.exe` (with its `publish-tool.ps1`), and desktop copies named **`Mobdi-Publish.exe` / «أداة رفع مبدع»** do the same. It shows every build stage, a live upload percentage and a final success message. You can also run `npm run publish:update` from a terminal.
 
 ```bash
 npm run publish:update                 # 1.0.0 -> 1.0.1
