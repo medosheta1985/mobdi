@@ -65,10 +65,26 @@ const [major, minor, patch] = String(pkg.version)
   .map((part) => Number.parseInt(part, 10) || 0);
 const next = level === 'major' ? `${major + 1}.0.0` : level === 'minor' ? `${major}.${minor + 1}.0` : `${major}.${minor}.${patch + 1}`;
 
+// Only tracked modifications block a release. Untracked scratch files (a copied
+// shortcut folder, screenshots, …) must not stop the publisher.
 const status = capture(git, ['status', '--porcelain']);
-if (status) {
-  console.error('✖ The working tree is not clean. Commit or discard your changes first.');
+const trackedChanges = status
+  .split('\n')
+  .map((line) => line.trimEnd())
+  .filter(Boolean)
+  .filter((line) => !line.startsWith('??'));
+if (trackedChanges.length > 0) {
+  console.error('✖ The working tree has uncommitted changes. Commit or discard them first:');
+  for (const line of trackedChanges.slice(0, 20)) console.error(`  ${line}`);
   process.exit(1);
+}
+const untracked = status
+  .split('\n')
+  .map((line) => line.trim())
+  .filter((line) => line.startsWith('??'));
+if (untracked.length > 0) {
+  console.warn('⚠ Untracked files are ignored (they are not part of the release):');
+  for (const line of untracked.slice(0, 10)) console.warn(`  ${line}`);
 }
 
 let previousTag = '';
