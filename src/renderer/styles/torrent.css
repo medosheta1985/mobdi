@@ -10,6 +10,13 @@ body.window-torrent {
   font-family: 'Segoe UI', Tahoma, sans-serif;
 }
 
+/* The window is linked to the main app theme, so the page behind the app
+   follows the same light surface instead of leaving a dark edge. */
+[data-theme='light'] body.window-torrent {
+  background: #f5f7fb;
+  color: #17202f;
+}
+
 body.window-torrent #root {
   height: 100vh;
 }

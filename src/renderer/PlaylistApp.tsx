@@ -166,6 +166,7 @@ function percentOf(item: PlaylistItemState): number {
 
 export function PlaylistApp() {
   const [lang, setLang] = useState<Lang>('en');
+  const [appTheme, setAppTheme] = useState<'dark' | 'light'>('dark');
   const [tab, setTab] = useState<Tab>('queue');
   const [state, setState] = useState<PlaylistState | null>(null);
   const [preview, setPreview] = useState<PlaylistPreview | null>(null);
@@ -215,10 +216,13 @@ export function PlaylistApp() {
       .then((snapshot) => {
         if (!alive) return;
         setLang(snapshot.settings.language === 'ar' ? 'ar' : 'en');
+        setAppTheme(snapshot.settings.theme === 'light' ? 'light' : 'dark');
       })
       .catch(() => undefined);
     const unsubscribe = subscribe({
-      onSnapshot: () => undefined,
+      onSnapshot: (snapshot) => {
+        setAppTheme(snapshot.settings.theme === 'light' ? 'light' : 'dark');
+      },
       onCompleted: () => undefined,
       onConnection: () => undefined,
       onPlaylist: apply,
@@ -344,7 +348,21 @@ export function PlaylistApp() {
     }
   }, [options.dir, savePrefs]);
 
-  const theme = state?.prefs.theme ?? 'dark';
+  useEffect(() => {
+    document.documentElement.dataset.theme = appTheme;
+  }, [appTheme]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'mobdi.theme' && (event.newValue === 'light' || event.newValue === 'dark')) {
+        setAppTheme(event.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const theme = appTheme;
 
   return (
     <div className={`pl-app pl-theme-${theme}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
@@ -823,26 +841,6 @@ export function PlaylistApp() {
                 ))}
               </select>
             </label>
-
-            <div className="pl-setting-row">
-              <span>{t.theme}</span>
-              <div className="pl-segment">
-                <button
-                  type="button"
-                  className={theme === 'dark' ? 'active' : ''}
-                  onClick={() => void savePrefs({ theme: 'dark' })}
-                >
-                  {t.dark}
-                </button>
-                <button
-                  type="button"
-                  className={theme === 'light' ? 'active' : ''}
-                  onClick={() => void savePrefs({ theme: 'light' })}
-                >
-                  {t.light}
-                </button>
-              </div>
-            </div>
           </section>
         ) : null}
       </div>

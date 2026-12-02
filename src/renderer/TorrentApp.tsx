@@ -476,6 +476,7 @@ function SpeedChart({ history, lang }: { history: { at: number; down: number; up
 export function TorrentApp() {
   const [state, setState] = useState<TorrentState | null>(null);
   const [lang, setLang] = useState<Lang>('ar');
+  const [appTheme, setAppTheme] = useState<'dark' | 'light'>('dark');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -546,12 +547,30 @@ export function TorrentApp() {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
+  // The torrent window follows the same light/dark theme as the main app.
   useEffect(() => {
-    // The language follows the app's own setting, read from the engine.
+    document.documentElement.dataset.theme = appTheme;
+  }, [appTheme]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'mobdi.theme' && (event.newValue === 'light' || event.newValue === 'dark')) {
+        setAppTheme(event.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  useEffect(() => {
+    // The language and theme follow the app's own settings, read from the engine.
     void import('./api').then((api) => {
       api
         .api.state()
-        .then((snapshot) => setLang(snapshot.settings.language === 'en' ? 'en' : 'ar'))
+        .then((snapshot) => {
+          setLang(snapshot.settings.language === 'en' ? 'en' : 'ar');
+          setAppTheme(snapshot.settings.theme === 'light' ? 'light' : 'dark');
+        })
         .catch(() => undefined);
     });
   }, []);
@@ -801,7 +820,7 @@ export function TorrentApp() {
   const totalUp = state?.stats?.uploadSpeed ?? 0;
 
   return (
-    <div className={`tr-app tr-${settings?.theme ?? 'dark'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={`tr-app tr-${appTheme}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <header className="tr-titlebar" onDoubleClick={() => undefined}>
         <div className="tr-title">
           <span className="tr-logo" aria-hidden />
@@ -1555,16 +1574,6 @@ function SettingsDialog({
                 <label className="tr-check"><Toggle checked={draft.startOnLaunch} onChange={(value) => patch({ startOnLaunch: value })} /> {t.settings.startOnLaunch}</label>
                 <p className="tr-muted">{t.settings.startOnLaunchHint}</p>
                 <label className="tr-check"><Toggle checked={draft.sequential} onChange={(value) => patch({ sequential: value })} /> {t.settings.sequential}</label>
-                <div className="tr-field">
-                  <span>{t.settings.theme}</span>
-                  <div className="tr-segment">
-                    {(['dark', 'light'] as const).map((theme) => (
-                      <button key={theme} type="button" className={draft.theme === theme ? 'active' : ''} onClick={() => patch({ theme })}>
-                        {t.settings[theme]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </>
             )}
             {section === 'connection' && (
