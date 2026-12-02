@@ -1201,49 +1201,183 @@ function fileSha256(file: string): Promise<string> {
   });
 }
 
-/**
- * Downloads the update installer quietly, like a download manager, and keeps it
- * cached in the temp folder so the next launch can prompt instantly. Returns the
- * installer path, or null when the download failed.
- */
-async function ensureUpdateDownloaded(manifest: UpdateManifest): Promise<string | null> {
-  const target = path.join(app.getPath('temp'), `Mobdi-Setup-${manifest.version}.exe`);
-  if (fs.existsSync(target)) {
-    try {
-      if (!manifest.sha256 || (await fileSha256(target)) === manifest.sha256) return target;
-    } catch {
-      /* fall through and download it again */
-    }
-    await fs.promises.rm(target, { force: true }).catch(() => undefined);
-  }
-  const partial = `${target}.part`;
-  mainWindow?.setProgressBar(2);
+/** The cached installer path for a published version. */
+function updateInstallerPath(version: string): string {
+  return path.join(app.getPath('temp'), `Mobdi-Setup-${version}.exe`);
+}
+
+/** Returns the cached installer when it exists and still matches its SHA-256. */
+async function cachedUpdateInstaller(manifest: UpdateManifest): Promise<string | null> {
+  const target = updateInstallerPath(manifest.version);
+  if (!fs.existsSync(target)) return null;
   try {
-    const response = await proxiedFetch(manifest.url);
+    if (!manifest.sha256 || (await fileSha256(target)) === manifest.sha256) return target;
+  } catch {
+    /* damaged cache: remove and download again */
+  }
+  await fs.promises.rm(target, { force: true }).catch(() => undefined);
+  return null;
+}
+
+/** A small, visible download window (like a download manager's progress box). */
+function createUpdateDownloadWindow(arabic: boolean): BrowserWindow {
+  const window = new BrowserWindow({
+    width: 560,
+    height: 248,
+    frame: true,
+    resizable: false,
+    minimizable: true,
+    maximizable: false,
+    show: false,
+    title: arabic ? 'تحديث مبدع' : 'Mobdi update',
+    backgroundColor: '#0b1020',
+    autoHideMenuBar: true,
+    parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  window.setMenuBarVisibility(false);
+  const heading = arabic ? 'تنزيل تحديث مبدع' : 'Downloading a Mobdi update';
+  const hint = arabic
+    ? 'سيبدأ المثبّت تلقائيًا بعد اكتمال التنزيل، وستُغلق نافذة التنزيل.'
+    : 'The installer will start automatically when the download finishes.';
+  const html = `<!doctype html><html dir="${arabic ? 'rtl' : 'ltr'}" lang="${arabic ? 'ar' : 'en'}"><head><meta charset="utf-8"><style>
+    html,body{margin:0;height:100%;background:#0b1020;color:#eaf6ff;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+    .wrap{padding:18px 22px;display:flex;flex-direction:column;gap:10px}
+    .title{font-size:15px;font-weight:700;color:#8ce9ff}
+    .file{font-size:11px;color:#9fb6d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bar{height:14px;border-radius:8px;background:rgba(56,189,248,.16);overflow:hidden;border:1px solid rgba(120,200,255,.25)}
+    #fill{height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#a855f7);box-shadow:0 0 14px rgba(34,211,238,.7);transition:width .15s linear}
+    .meta{display:flex;justify-content:space-between;font-size:11px;color:#c9dcff;direction:ltr}
+    .hint{font-size:10.5px;color:#93a9c9;line-height:1.5;margin-top:2px}
+  </style></head><body><div class="wrap">
+    <div class="title">${heading}</div>
+    <div class="file" id="file"></div>
+    <div class="bar"><div id="fill"></div></div>
+    <div class="meta"><span id="pct">0%</span><span id="speed"></span></div>
+    <div class="hint">${hint}</div>
+  </div><script>
+    window.setFile=function(name){document.getElementById('file').textContent=name};
+    window.update=function(p,r,t,s){
+      document.getElementById('fill').style.width=Math.max(0,Math.min(100,p))+'%';
+      document.getElementById('pct').textContent=p.toFixed(1)+'%';
+      var size=t>0?((r/1048576).toFixed(1)+' / '+(t/1048576).toFixed(1)+' MB'):((r/1048576).toFixed(1)+' MB');
+      document.getElementById('speed').textContent=size+(s>0?'   ·   '+(s/1048576).toFixed(1)+' MB/s':'');
+    };
+  </script></body></html>`;
+  void window.loadURL(`data:text/html;charset=UTF-8,${encodeURIComponent(html)}`);
+  window.once('ready-to-show', () => {
+    if (window.isDestroyed()) return;
+    window.show();
+    window.focus();
+  });
+  return window;
+}
+
+/**
+ * Downloads the installer with a visible progress window. The user can close the
+ * window to cancel. Returns 'done', 'cancelled' or 'failed'.
+ */
+async function downloadUpdateVisibly(
+  manifest: UpdateManifest,
+  target: string,
+  arabic: boolean,
+): Promise<'done' | 'cancelled' | 'failed'> {
+  const window = createUpdateDownloadWindow(arabic);
+  const partial = `${target}.part`;
+  const controller = new AbortController();
+  let cancelled = false;
+  let finishing = false;
+  window.on('closed', () => {
+    if (finishing) return;
+    cancelled = true;
+    controller.abort();
+  });
+  const fileName = path.basename(target);
+  try {
+    const response = await proxiedFetch(manifest.url, { signal: controller.signal });
     if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+    if (!window.isDestroyed()) {
+      await window.webContents.executeJavaScript(`window.setFile(${JSON.stringify(fileName)})`).catch(() => undefined);
+    }
     const total = Number(response.headers.get('content-length') ?? 0);
     let received = 0;
+    let lastPush = 0;
+    const started = Date.now();
     const source = Readable.fromWeb(response.body as never);
     source.on('data', (chunk: Buffer) => {
       received += chunk.length;
-      if (total > 0 && mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.setProgressBar(Math.min(1, received / total));
-      }
+      const now = Date.now();
+      if (now - lastPush < 120) return;
+      lastPush = now;
+      if (window.isDestroyed()) return;
+      const percent = total > 0 ? Math.min(100, (received / total) * 100) : 0;
+      const speed = received / Math.max(0.2, (now - started) / 1000);
+      void window.webContents
+        .executeJavaScript(`window.update(${percent.toFixed(2)},${received},${total},${Math.round(speed)})`)
+        .catch(() => undefined);
     });
     await pipeline(source, fs.createWriteStream(partial));
+    if (cancelled) {
+      await fs.promises.rm(partial, { force: true }).catch(() => undefined);
+      return 'cancelled';
+    }
     if (manifest.sha256) {
       const actual = await fileSha256(partial);
       if (actual !== manifest.sha256) throw new Error('checksum mismatch');
     }
     await fs.promises.rename(partial, target);
+    finishing = true;
+    if (!window.isDestroyed()) {
+      void window.webContents
+        .executeJavaScript(`window.update(100,${received},${Math.max(total, received)},0)`)
+        .catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      window.destroy();
+    }
     appendLog(`update: downloaded ${manifest.version} (${Math.round(received / 1024 / 1024)} MB)`);
-    return target;
+    return 'done';
   } catch (error) {
-    appendLog(`update download failed: ${error instanceof Error ? error.message : String(error)}`);
+    finishing = true;
+    if (!window.isDestroyed()) window.destroy();
     await fs.promises.rm(partial, { force: true }).catch(() => undefined);
-    return null;
-  } finally {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
+    if (cancelled) {
+      appendLog('update: download cancelled by the user');
+      return 'cancelled';
+    }
+    appendLog(`update download failed: ${error instanceof Error ? error.message : String(error)}`);
+    await dialog.showMessageBox({
+      type: 'error',
+      title: 'مبدع | Mobdi',
+      message: arabic ? 'تعذّر تنزيل التحديث.' : 'The update could not be downloaded.',
+      detail: error instanceof Error ? error.message : String(error),
+      buttons: [arabic ? 'موافق' : 'OK'],
+      noLink: true,
+    });
+    return 'failed';
+  }
+}
+
+/**
+ * Starts the downloaded installer **visibly** (no /S); it installs and, because
+ * `runAfterFinish` is on, launches Mobdi again when it finishes.
+ */
+function launchUpdateInstaller(installer: string): void {
+  appendLog(`update: starting installer ${installer}`);
+  try {
+    const child = spawn(installer, [], { detached: true, stdio: 'ignore' });
+    child.once('spawn', () => {
+      setTimeout(() => app.quit(), 400);
+    });
+    child.once('error', (error) => {
+      appendLog(`update installer failed to start: ${error.message}`);
+    });
+    child.unref();
+  } catch (error) {
+    appendLog(`update installer failed to start: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -1306,38 +1440,51 @@ async function checkForUpdates(silent: boolean): Promise<void> {
     }
     return;
   }
-  // Quiet background download first: the installer is cached, so the prompt is
-  // instant on this launch and on every later one.
-  const installer = await ensureUpdateDownloaded(manifest);
-  if (!installer) {
-    if (!silent) {
-      await say(
-        arabic ? 'تعذّر تنزيل التحديث.' : 'The update could not be downloaded.',
-        arabic ? 'ستُعاد المحاولة في التشغيل التالي.' : 'It will be retried on the next launch.',
-      );
-    }
+  // If a previous download already finished, offer to install it; otherwise
+  // ask first and then show the download progress in a visible window.
+  const cached = await cachedUpdateInstaller(manifest);
+  if (cached) {
+    const ready = await dialog.showMessageBox({
+      type: 'info',
+      title: 'مبدع | Mobdi',
+      message: arabic
+        ? `تحديث جاهز للتثبيت: الإصدار ${manifest.version}`
+        : `Update ready to install: version ${manifest.version}`,
+      detail: `${manifest.notes ?? ''}${manifest.notes ? '\n\n' : ''}${
+        arabic
+          ? `الإصدار الحالي: ${app.getVersion()}\nسيُفتح المثبّت الآن، ويُغلق مبدع، ويعمل تلقائيًا بعد التثبيت.`
+          : `Current version: ${app.getVersion()}\nThe installer opens now, Mobdi closes, and it starts automatically when the update finishes.`
+      }`,
+      buttons: arabic ? ['تثبيت الآن', 'لاحقًا'] : ['Install now', 'Later'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (ready.response === 0) launchUpdateInstaller(cached);
     return;
   }
+
   const answer = await dialog.showMessageBox({
     type: 'info',
     title: 'مبدع | Mobdi',
     message: arabic
-      ? `تحديث جاهز للتثبيت: الإصدار ${manifest.version}`
-      : `Update ready: version ${manifest.version}`,
+      ? `يوجد تحديث جديد: الإصدار ${manifest.version}`
+      : `A new update is available: version ${manifest.version}`,
     detail: `${manifest.notes ?? ''}${manifest.notes ? '\n\n' : ''}${
       arabic
-        ? `الإصدار الحالي: ${app.getVersion()}\nسيُغلق مبدع أثناء التثبيت.`
-        : `Current version: ${app.getVersion()}\nMobdi will close while the update installs.`
+        ? `الإصدار الحالي: ${app.getVersion()}\nهل تريد تنزيله؟ سيبدأ التثبيت تلقائيًا بعد اكتمال التنزيل.`
+        : `Current version: ${app.getVersion()}\nDownload it now? The installer starts automatically when the download finishes.`
     }`,
-    buttons: arabic ? ['تحديث', 'إلغاء الأمر'] : ['Update', 'Cancel'],
+    buttons: arabic ? ['تنزيل', 'لاحقًا'] : ['Download', 'Later'],
     defaultId: 0,
     cancelId: 1,
     noLink: true,
   });
   if (answer.response !== 0) return;
-  appendLog(`update: installing ${manifest.version} from ${installer}`);
-  spawn(installer, ['/S'], { detached: true, stdio: 'ignore' }).unref();
-  app.quit();
+
+  const target = updateInstallerPath(manifest.version);
+  const result = await downloadUpdateVisibly(manifest, target, arabic);
+  if (result === 'done') launchUpdateInstaller(target);
 }
 
 async function boot(): Promise<void> {

@@ -89,6 +89,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Mobdi",
+      "runAfterFinish": true,
       "artifactName": "Mobdi-Setup-${version}.exe"
     }
   },

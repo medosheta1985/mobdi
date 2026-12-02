@@ -16,7 +16,7 @@ A desktop download manager in the spirit of Internet Download Manager, built aro
 
 ![The silent update prompt](docs/screenshots/update-dialog.png)
 
-The silent check runs on every launch; when a newer release exists its installer is downloaded in the background, then a prompt with the version, the release notes and **Update / Cancel** appears once it is ready.
+The check runs quietly on every launch; when a newer release exists it asks first, and only after **Download** does it show a visible progress window. The downloaded installer then opens **publicly** (no silent `/S` switch), installs, and starts Mobdi again when it finishes.
 
 ![The grid context menu](docs/screenshots/context-menu.png)
 
@@ -94,7 +94,7 @@ Then open `http://127.0.0.1:5173/?bridge=http://127.0.0.1:6390`.
 
 ## Updates
 
-Mobdi ships with a built-in update checker wired to this repository's **latest GitHub release** (`https://api.github.com/repos/medosheta1985/mobdi/releases/latest`). It runs from **Help → Check for updates…**, from **Options → General → Check now**, or automatically on launch when **Check for updates on launch** is enabled.
+Mobdi ships with a built-in update checker wired to this repository's **latest GitHub release** (`https://api.github.com/repos/medosheta1985/mobdi/releases/latest`). It runs from **Help → Check for updates…**, from **Options → General → Check now**, or automatically on every launch.
 
 The updater also accepts a plain manifest you host instead:
 
@@ -102,11 +102,11 @@ The updater also accepts a plain manifest you host instead:
 { "version": "1.0.1", "url": "https://example.com/Mobdi-Setup-1.0.1.exe", "notes": "…", "sha256": "optional" }
 ```
 
-When a newer version is announced, Mobdi downloads the installer **automatically in the background** (like a download manager, with taskbar progress), verifies its SHA-256 when GitHub publishes one, and only then shows the prompt with the release notes; the silent installer starts after the user agrees. Code signing is still required to avoid the Windows SmartScreen warning on other machines.
+When a newer version is announced, the prompt asks whether to download it. On **Download**, a visible progress window shows the percentage, downloaded size and speed; the file is verified against the SHA-256 published on GitHub, then the **installer is launched visibly** (not with `/S`). Mobdi closes, the installer runs its normal public installation, and it starts Mobdi automatically when it finishes. Code signing is still required to avoid the Windows SmartScreen warning on other machines.
 
 ## Publishing an update
 
-One command bumps the version, builds the renderer/Electron bundles and the NSIS installer locally, commits the version, and uploads the installer to a GitHub release with the generated release notes. **Nothing is uploaded until you run it yourself**: double-click `publish-update.cmd` in the project root (a desktop shortcut is created too), or run `npm run publish:update` from a terminal.
+One command bumps the version, builds the renderer/Electron bundles and the NSIS installer locally, commits the version, and uploads the installer to a GitHub release with the generated release notes. **Nothing is uploaded until you run it yourself**: double-click **`Mobdi-Publish.exe`** on the desktop (it shows every build stage, a live upload percentage and a final success message), double-click `publish-update.cmd` in the project root, or run `npm run publish:update` from a terminal.
 
 ```bash
 npm run publish:update                 # 1.0.0 -> 1.0.1
