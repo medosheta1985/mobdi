@@ -1,0 +1,434 @@
+/* ============================================================
+   Torrent / Playlist windows — mirror the main window's design system:
+   the same button shapes, gradients, table header, tabs and inputs.
+   Loaded after app.css/light.css so these rules win for the tr-/pl- classes.
+   ============================================================ */
+
+/* --------------------------------------------------------------- titlebar */
+
+.tr-titlebar,
+.pl-titlebar {
+  height: 34px;
+  padding: 0 6px 0 10px;
+  gap: 9px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(120, 200, 255, 0.12);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.tr-window-buttons,
+.pl-window-actions {
+  gap: 2px;
+}
+
+.tr-win,
+.pl-win {
+  width: 30px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-dim);
+  background: transparent;
+  transition: 0.15s;
+}
+
+.tr-win:hover,
+.pl-win:hover {
+  background: rgba(56, 189, 248, 0.16);
+  color: #d9f8ff;
+}
+
+.tr-win.close:hover,
+.pl-win-close:hover {
+  background: rgba(244, 63, 94, 0.85);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.5);
+}
+
+.tr-logo,
+.pl-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  box-shadow: 0 0 14px -4px rgba(0, 240, 255, 0.7);
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.tr-btn,
+.pl-btn {
+  height: 32px;
+  padding-inline: 14px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  border: 1px solid rgba(120, 200, 255, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  box-shadow: none;
+  transition: 0.15s;
+  white-space: nowrap;
+}
+
+.tr-btn:hover:not(:disabled),
+.pl-btn:hover:not(:disabled) {
+  color: #eafcff;
+  border-color: rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 18px -8px rgba(0, 240, 255, 0.8);
+}
+
+.tr-btn:disabled,
+.pl-btn:disabled {
+  opacity: 0.38;
+}
+
+.tr-btn.primary,
+.pl-btn.primary {
+  color: #eafcff;
+  border-color: rgba(0, 240, 255, 0.7);
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.26), rgba(0, 240, 255, 0.08));
+  box-shadow: 0 0 22px -8px rgba(0, 240, 255, 0.9), inset 0 0 14px rgba(0, 240, 255, 0.12);
+}
+
+.tr-btn.primary:hover:not(:disabled),
+.pl-btn.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.36), rgba(0, 240, 255, 0.14));
+}
+
+.tr-btn.danger,
+.pl-btn.danger {
+  color: #ffc2cc;
+  border-color: rgba(244, 63, 94, 0.5);
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.2), rgba(244, 63, 94, 0.06));
+}
+
+.tr-btn.danger:hover:not(:disabled),
+.pl-btn.danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.34), rgba(244, 63, 94, 0.12));
+  box-shadow: 0 0 20px -8px rgba(244, 63, 94, 0.9);
+}
+
+.tr-btn.active {
+  color: #eafcff;
+  border-color: rgba(0, 240, 255, 0.6);
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.2), rgba(0, 240, 255, 0.07));
+}
+
+.tr-btn.icon {
+  width: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.tr-btn.tiny {
+  height: 24px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+
+.pl-btn.ghost {
+  background: none;
+  border-color: transparent;
+  color: var(--text-mute);
+}
+
+.pl-btn.ghost:hover:not(:disabled) {
+  border-color: rgba(120, 200, 255, 0.3);
+  color: #dff8ff;
+  box-shadow: none;
+}
+
+.pl-btn.big {
+  height: 36px;
+  border-radius: 12px;
+}
+
+.pl-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-mute);
+  border: 1px solid transparent;
+  transition: 0.15s;
+}
+
+.pl-icon-btn:hover {
+  color: #eafcff;
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(120, 200, 255, 0.3);
+}
+
+/* ----------------------------------------------------------------- inputs */
+
+.tr-search,
+.pl-input,
+.tr-app select,
+.pl-setting-row select,
+.pl-field select {
+  height: 32px;
+  border-radius: 999px;
+  padding-inline: 12px;
+  font-size: 11.5px;
+  color: var(--text);
+  background: rgba(4, 8, 18, 0.85);
+  border: 1px solid rgba(120, 200, 255, 0.22);
+  outline: none;
+  transition: 0.15s;
+}
+
+.tr-search:focus,
+.pl-input:focus,
+.tr-app select:focus,
+.pl-setting-row select:focus {
+  border-color: rgba(0, 240, 255, 0.65);
+  box-shadow: 0 0 18px -6px rgba(0, 240, 255, 0.7), inset 0 0 14px rgba(0, 240, 255, 0.06);
+}
+
+.tr-search::placeholder,
+.pl-input::placeholder {
+  color: var(--text-mute);
+}
+
+/* ------------------------------------------------------------------- tabs */
+
+.tr-tabs,
+.pl-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 8px 11px 0;
+  border-bottom: 1px solid rgba(120, 200, 255, 0.12);
+  background: transparent;
+}
+
+.tr-tab,
+.pl-tab {
+  padding: 6px 13px;
+  font-size: 11px;
+  border-radius: 9px 9px 0 0;
+  color: var(--text-mute);
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: none;
+  transition: 0.15s;
+}
+
+.tr-tab:hover,
+.pl-tab:hover {
+  color: #dcf9ff;
+}
+
+.tr-tab.active,
+.pl-tab.active {
+  color: #eafcff;
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.16), rgba(0, 240, 255, 0.04));
+  border-color: rgba(0, 240, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* ----------------------------------------------------------------- filters */
+
+.tr-filters {
+  gap: 4px;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.tr-filter {
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+  background: transparent;
+  transition: 0.15s;
+}
+
+.tr-filter:hover {
+  color: #eafcff;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.tr-filter.active {
+  color: #eafcff;
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.18), rgba(168, 85, 247, 0.1));
+  border-color: rgba(0, 240, 255, 0.45);
+  box-shadow: 0 0 16px -8px rgba(0, 240, 255, 0.8), inset 0 0 12px rgba(0, 240, 255, 0.06);
+}
+
+.tr-filter .count {
+  background: rgba(56, 189, 248, 0.16);
+  border-radius: 999px;
+  padding-inline: 6px;
+}
+
+/* ------------------------------------------------------------------ table */
+
+.tr-head {
+  height: 28px;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #93aed3;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.12), rgba(56, 189, 248, 0.02));
+  border-bottom: 1px solid var(--line);
+}
+
+.tr-th:hover {
+  color: var(--cyan);
+}
+
+.tr-row {
+  height: 32px;
+  font-size: 11.5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.028);
+  transition: background 0.12s;
+}
+
+.tr-row:hover {
+  background: rgba(56, 189, 248, 0.07);
+}
+
+.tr-row.selected {
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.18), rgba(168, 85, 247, 0.1));
+  box-shadow: inset 2px 0 0 var(--cyan), inset -2px 0 0 rgba(168, 85, 247, 0.55);
+}
+
+.tr-td.name {
+  color: #e6f4ff;
+}
+
+.tr-statusbar {
+  height: 30px;
+  margin: 8px 10px;
+  padding-inline: 12px;
+  border-radius: 9px;
+}
+
+/* --------------------------------------------------------- playlist rows */
+
+.pl-card {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-panel);
+}
+
+.pl-check-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  transition: background 0.12s;
+}
+
+.pl-check-row:hover,
+.pl-item:hover {
+  background: rgba(56, 189, 248, 0.07);
+}
+
+.pl-check-row.checked {
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.14), rgba(168, 85, 247, 0.08));
+}
+
+.pl-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.pl-item:hover {
+  border-color: rgba(0, 240, 255, 0.4);
+}
+
+.pl-badge {
+  border-radius: 999px;
+  border: 1px solid rgba(120, 200, 255, 0.16);
+}
+
+/* ------------------------------------------------------------ light theme */
+
+[data-theme='light'] .tr-titlebar,
+[data-theme='light'] .pl-titlebar {
+  border-bottom-color: rgba(24, 90, 150, 0.12);
+}
+
+[data-theme='light'] .tr-win:hover,
+[data-theme='light'] .pl-win:hover {
+  background: rgba(2, 132, 199, 0.12);
+  color: var(--text);
+}
+
+[data-theme='light'] .tr-btn,
+[data-theme='light'] .pl-btn {
+  color: var(--text-dim);
+  border-color: rgba(24, 90, 150, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(238, 245, 254, 0.7));
+}
+
+[data-theme='light'] .tr-btn:hover:not(:disabled),
+[data-theme='light'] .pl-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(2, 132, 199, 0.5);
+  box-shadow: 0 0 14px -8px rgba(2, 132, 199, 0.7);
+}
+
+[data-theme='light'] .tr-btn.primary,
+[data-theme='light'] .pl-btn.primary {
+  color: #063345;
+  border-color: rgba(2, 132, 199, 0.45);
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.75), rgba(56, 189, 248, 0.45));
+  box-shadow: 0 0 18px -10px rgba(2, 132, 199, 0.8);
+}
+
+[data-theme='light'] .tr-btn.danger,
+[data-theme='light'] .pl-btn.danger {
+  color: #b42318;
+  border-color: rgba(220, 38, 38, 0.35);
+  background: linear-gradient(180deg, rgba(254, 226, 226, 0.9), rgba(254, 242, 242, 0.7));
+}
+
+[data-theme='light'] .tr-search,
+[data-theme='light'] .pl-input,
+[data-theme='light'] .tr-app select,
+[data-theme='light'] .pl-setting-row select,
+[data-theme='light'] .pl-field select {
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(238, 245, 254, 0.8));
+  border-color: rgba(2, 132, 199, 0.24);
+}
+
+[data-theme='light'] .tr-head {
+  color: var(--text-mute);
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.1), rgba(2, 132, 199, 0.02));
+}
+
+[data-theme='light'] .tr-row {
+  border-bottom-color: rgba(24, 90, 150, 0.08);
+}
+
+[data-theme='light'] .tr-row:hover,
+[data-theme='light'] .pl-check-row:hover,
+[data-theme='light'] .pl-item:hover {
+  background: rgba(2, 132, 199, 0.07);
+}
+
+[data-theme='light'] .tr-row.selected {
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.16), rgba(124, 58, 237, 0.08));
+  box-shadow: inset 2px 0 0 #0284c7, inset -2px 0 0 rgba(124, 58, 237, 0.4);
+}
+
+[data-theme='light'] .tr-tab.active,
+[data-theme='light'] .pl-tab.active {
+  color: #063345;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.16), rgba(2, 132, 199, 0.05));
+  border-color: rgba(2, 132, 199, 0.4);
+}
+
+[data-theme='light'] .tr-filter.active {
+  color: #063345;
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.16), rgba(124, 58, 237, 0.1));
+  border-color: rgba(2, 132, 199, 0.45);
+}

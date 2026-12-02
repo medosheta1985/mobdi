@@ -16,6 +16,7 @@ import './styles/app.css';
 import './styles/playlist.css';
 import './styles/torrent.css';
 import './styles/light.css';
+import './styles/aux-theme.css';
 
 // The saved theme is applied before the first paint; the main window refreshes
 // it from Settings once the engine snapshot arrives.
