@@ -5,59 +5,44 @@
 body.window-torrent {
   margin: 0;
   overflow: hidden;
-  background: #05060f;
-  color: #e8ecf4;
-  font-family: 'Segoe UI', Tahoma, sans-serif;
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: var(--font);
 }
 
-/* The window is linked to the main app theme, so the page behind the app
-   follows the same light surface instead of leaving a dark edge. */
 [data-theme='light'] body.window-torrent {
-  background: #f5f7fb;
-  color: #17202f;
+  background: var(--bg-0);
+  color: var(--text);
 }
 
 body.window-torrent #root {
   height: 100vh;
 }
 
+/* The torrent window uses the main app's own palette, so switching themes in
+   the main window changes this window to exactly the same colours. */
 .tr-app {
-  --bg: #080b16;
-  --panel: #0d1220;
-  --panel-2: #111827;
-  --raised: #151d2e;
-  --line: #1f2a3d;
-  --text: #e8ecf4;
-  --muted: #8593ab;
-  --accent: #2dd4bf;
-  --accent-weak: rgba(45, 212, 191, 0.16);
-  --down: #38bdf8;
-  --up: #a78bfa;
-  --danger: #f87171;
-  --ok: #34d399;
+  --bg: var(--bg-0);
+  --panel: var(--glass-strong);
+  --panel-2: var(--glass);
+  --raised: var(--bg-1);
+  --line: var(--line);
+  --text: var(--text);
+  --muted: var(--text-dim);
+  --accent: var(--cyan);
+  --accent-weak: rgba(0, 240, 255, 0.16);
+  --down: var(--sky);
+  --up: var(--violet);
+  --danger: var(--rose);
+  --ok: var(--green);
   display: flex;
   flex-direction: column;
   height: 100vh;
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font);
   font-size: 13px;
   overflow: hidden;
-}
-
-.tr-app.tr-light {
-  --bg: #f5f7fb;
-  --panel: #ffffff;
-  --panel-2: #f0f3f9;
-  --raised: #e7ecf5;
-  --line: #d7deea;
-  --text: #17202f;
-  --muted: #64748b;
-  --accent: #0d9488;
-  --accent-weak: rgba(13, 148, 136, 0.12);
-  --down: #0284c7;
-  --up: #7c3aed;
-  --danger: #dc2626;
-  --ok: #059669;
 }
 
 .tr-app *,
@@ -92,7 +77,7 @@ body.window-torrent #root {
   width: 16px;
   height: 16px;
   border-radius: 5px;
-  background: linear-gradient(135deg, var(--accent), #0ea5e9);
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
 }
 
 .tr-engine {
@@ -131,7 +116,7 @@ body.window-torrent #root {
 }
 
 .tr-win.close:hover {
-  background: #e11d48;
+  background: var(--rose);
   color: #fff;
 }
 
@@ -247,7 +232,7 @@ body.window-torrent #root {
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+  box-shadow: var(--shadow-panel);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -909,7 +894,7 @@ body.window-torrent #root {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 30px 80px rgba(2, 6, 23, 0.6);
+  box-shadow: var(--shadow-panel);
 }
 
 .tr-modal.small {
@@ -1190,7 +1175,7 @@ body.window-torrent #root {
   border: 1px solid var(--line);
   color: var(--text);
   font-size: 12px;
-  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.5);
+  box-shadow: var(--shadow-panel);
   z-index: 90;
 }
 

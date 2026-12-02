@@ -1,38 +1,28 @@
-/* YouTube playlist downloader window — self-contained so it can follow its own
-   dark/light theme without touching the main window's tokens. */
-
+/* The playlist window uses the main app's own palette, so switching themes in
+   the main window changes this window to exactly the same colours. */
 .pl-app {
-  --pl-bg: #05060f;
-  --pl-panel: rgba(18, 22, 40, 0.86);
-  --pl-panel-2: rgba(28, 34, 58, 0.7);
-  --pl-line: rgba(120, 150, 220, 0.18);
-  --pl-text: #e8eeff;
-  --pl-muted: #93a1c4;
-  --pl-accent: #ff3b5c;
-  --pl-accent-2: #22d3ee;
-  --pl-ok: #22c55e;
-  --pl-warn: #f59e0b;
-  --pl-err: #f43f5e;
+  --pl-bg: var(--bg-0);
+  --pl-panel: var(--glass-strong);
+  --pl-panel-2: var(--glass);
+  --pl-line: var(--line);
+  --pl-text: var(--text);
+  --pl-muted: var(--text-dim);
+  --pl-accent: var(--cyan);
+  --pl-accent-2: var(--violet);
+  --pl-ok: var(--green);
+  --pl-warn: var(--amber);
+  --pl-err: var(--rose);
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(1200px 600px at 15% -10%, rgba(255, 59, 92, 0.16), transparent 60%),
-    radial-gradient(900px 500px at 90% 0%, rgba(34, 211, 238, 0.12), transparent 55%), var(--pl-bg);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, color-mix(in srgb, var(--cyan) 18%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, color-mix(in srgb, var(--violet) 14%, transparent), transparent 55%),
+    var(--bg-0);
   color: var(--pl-text);
-  font-family: 'Segoe UI', 'Cairo', system-ui, sans-serif;
+  font-family: var(--font);
   overflow: hidden;
-}
-
-.pl-app.pl-theme-light {
-  --pl-bg: #f3f5fb;
-  --pl-panel: #ffffff;
-  --pl-panel-2: #eef1f8;
-  --pl-line: rgba(30, 45, 80, 0.12);
-  --pl-text: #101a2e;
-  --pl-muted: #5c6a86;
-  --pl-accent: #e11d48;
-  --pl-accent-2: #0ea5b7;
 }
 
 .pl-titlebar {
@@ -60,7 +50,7 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  background: linear-gradient(135deg, var(--pl-accent), #ff8a5c);
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
   color: #fff;
   font-size: 11px;
 }
@@ -98,7 +88,7 @@
 }
 
 .pl-win-close:hover {
-  background: #e11d48;
+  background: var(--rose);
   color: #fff;
 }
 
@@ -224,7 +214,7 @@
 
 .pl-btn.primary {
   border: 0;
-  background: linear-gradient(135deg, var(--pl-accent), #ff7a45);
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
   color: #fff;
 }
 
@@ -297,14 +287,14 @@
   border-radius: 6px;
   object-fit: cover;
   flex: 0 0 auto;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--pl-panel-2);
 }
 
 .pl-thumb-fallback {
   width: 64px;
   height: 36px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--pl-panel-2);
   flex: 0 0 auto;
 }
 
@@ -682,7 +672,7 @@
 }
 
 .pl-theme-light .pl-alert {
-  color: #8b0f2c;
+  color: var(--rose);
 }
 
 .pl-alert button {
