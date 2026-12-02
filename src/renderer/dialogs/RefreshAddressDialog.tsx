@@ -21,7 +21,16 @@ function message(issue: unknown): string {
  * download starts — then a small confirmation with «موافق» closes the window.
  * «إلغاء الأمر» and «إيقاف الإنتظار» change nothing.
  */
-export function RefreshAddressDialog({ job, onClose }: { job: DownloadJob; onClose: () => void }) {
+export function RefreshAddressDialog({
+  job,
+  onClose,
+  autoStart = false,
+}: {
+  job: DownloadJob;
+  onClose: () => void;
+  /** Opened from the progress window: resume the transfer as soon as the link is stored. */
+  autoStart?: boolean;
+}) {
   const [stage, setStage] = useState<Stage>('confirm');
   const [warning, setWarning] = useState<RefreshCheck | null>(null);
   const [captured, setCaptured] = useState<Captured | null>(null);
@@ -47,7 +56,9 @@ export function RefreshAddressDialog({ job, onClose }: { job: DownloadJob; onClo
       setBusy(true);
       setError('');
       try {
-        await api.job(job.id, 'refresh', { url: link.url, headers: link.headers, start: false });
+        // From the progress window the transfer resumes immediately; the normal
+        // refresh dialog only repairs the address and leaves the job paused.
+        await api.job(job.id, 'refresh', { url: link.url, headers: link.headers, start: autoStart });
         setStage('success');
       } catch (issue) {
         setError(message(issue));
@@ -56,8 +67,14 @@ export function RefreshAddressDialog({ job, onClose }: { job: DownloadJob; onClo
         setBusy(false);
       }
     },
-    [job.id],
+    [autoStart, job.id],
   );
+
+  useEffect(() => {
+    if (!autoStart || stage !== 'success') return;
+    const timer = window.setTimeout(onClose, 900);
+    return () => window.clearTimeout(timer);
+  }, [autoStart, onClose, stage]);
 
   /** A link from the browser: probe it, warn on a different file, then store it. */
   const receive = useCallback(

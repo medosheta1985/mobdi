@@ -7,6 +7,7 @@ import { formatEta, formatSize, formatSpeed, percentOf } from '../format';
 import { normalizeCompletion } from '../../core/scheduler';
 import type { CompletionOptions } from '../../core/types';
 import { t } from '../i18n';
+import { RefreshAddressDialog } from './RefreshAddressDialog';
 import { CloseIcon, CopyIcon, DownloadIcon, LinkIcon, MinimizeIcon, SparkIcon, TargetIcon, TrayIcon } from '../components/Icons';
 
 interface ProgressWindowProps {
@@ -28,6 +29,20 @@ export function ProgressWindow({ job, onClose, standalone = false, maxConnection
   const panelRef = useRef<HTMLDivElement | null>(null);
   const mountedRef = useRef(false);
   const expandedHeight = useRef<number | null>(null);
+  const [refreshOpen, setRefreshOpen] = useState(false);
+  const refreshDismissed = useRef<string | null>(null);
+
+  // A stopped transfer offers (and, once a new link arrives, resumes) the
+  // «تحديث عنوان التحميل» dialog right inside the download window.
+  const failedKey = job.status === 'failed' ? `${job.id}:${job.error ?? ''}:${job.downloaded}` : '';
+  useEffect(() => {
+    if (job.status === 'failed') {
+      if (refreshDismissed.current !== failedKey) setRefreshOpen(true);
+      return;
+    }
+    refreshDismissed.current = null;
+    setRefreshOpen(false);
+  }, [job.status, failedKey]);
 
   useEffect(() => {
     setLimit(job.speedLimit ? String(job.speedLimit) : '');
@@ -399,11 +414,30 @@ export function ProgressWindow({ job, onClose, standalone = false, maxConnection
       </div>
   );
 
-  if (standalone) return panel;
+  const refreshDialog = refreshOpen ? (
+    <RefreshAddressDialog
+      job={job}
+      autoStart
+      onClose={() => {
+        refreshDismissed.current = failedKey;
+        setRefreshOpen(false);
+      }}
+    />
+  ) : null;
+
+  if (standalone) {
+    return (
+      <>
+        {panel}
+        {refreshDialog}
+      </>
+    );
+  }
 
   return (
     <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       {panel}
+      {refreshDialog}
     </div>
   );
 }
