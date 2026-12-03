@@ -508,7 +508,7 @@
 }
 
 [data-theme='light'] body.window-dialog.dialog-float {
-  background: var(--bg-0);
+  background: transparent;
 }
 
 [data-theme='light'] .pw-title,
