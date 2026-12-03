@@ -1724,8 +1724,12 @@ function linkKey(value: string): string {
  * reported the fitted content height, so they never flash at a padded size.
  */
 const dialogReveals = new WeakMap<BrowserWindow, () => void>();
+/** Dialog windows hug their form, so their fitted height may go below the
+ *  progress window's 260px floor. */
+const dialogWindows = new WeakSet<BrowserWindow>();
 
 function armDialogReveal(window: BrowserWindow): void {
+  dialogWindows.add(window);
   let done = false;
   const reveal = () => {
     if (done) return;
@@ -1760,15 +1764,19 @@ function openFileInfoWindow(request: {
     return existing;
   }
 
+  // A transparent window that is exactly the card: no rim of empty transparent
+  // space around it, so only the dialog itself is visible.
   const window = new BrowserWindow({
-    width: 580,
-    height: 560,
-    minWidth: 520,
-    minHeight: 260,
+    width: 624,
+    height: 604,
+    minWidth: 564,
+    minHeight: 180,
     frame: false,
-    resizable: true,
+    resizable: false,
     maximizable: false,
-    backgroundColor: '#04060f',
+    transparent: true,
+    hasShadow: false,
+    backgroundColor: '#00000000',
     show: false,
     skipTaskbar: false,
     title: 'معلومات ملف التحميل — مبدع | Mobdi',
@@ -1853,15 +1861,19 @@ function openRefreshWindow(jobId: string): BrowserWindow {
   }
 
   const job = engine?.getJob(jobId);
+  // The window is the 640px panel plus 22px of transparent breathing room on
+  // each side, so the card floats alone with nothing behind it.
   const window = new BrowserWindow({
-    width: 560,
-    height: 340,
-    minWidth: 460,
+    width: 684,
+    height: 460,
+    minWidth: 544,
     minHeight: 200,
     frame: false,
-    resizable: true,
+    resizable: false,
     maximizable: false,
-    backgroundColor: '#04060f',
+    transparent: true,
+    hasShadow: false,
+    backgroundColor: '#00000000',
     show: false,
     skipTaskbar: false,
     title: job ? `تحديث عنوان التحميل — ${job.filename}` : 'تحديث عنوان التحميل — مبدع | Mobdi',
@@ -2135,7 +2147,9 @@ ipcMain.on('mobdi:fit', (event, height: number) => {
   if (typeof height !== 'number' || !Number.isFinite(height)) return;
   const [width] = window.getContentSize();
   const area = screen.getDisplayMatching(window.getBounds()).workArea;
-  const target = Math.round(Math.min(Math.max(height, 260), area.height - 20));
+  // The progress window keeps a 260px floor; a dialog window shrinks to its form.
+  const floor = dialogWindows.has(window) ? 120 : 260;
+  const target = Math.round(Math.min(Math.max(height, floor), area.height - 20));
   window.setContentSize(width, target);
   // First fit of a standalone dialog: now it can be shown at its real size.
   dialogReveals.get(window)?.();

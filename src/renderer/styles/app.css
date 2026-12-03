@@ -2386,6 +2386,47 @@ body.window-dialog .popup-body {
   min-height: 0;
 }
 
+/* «تحديث عنوان التحميل» and «معلومات ملف التحميل» open as a floating card: the
+   window itself is transparent, so only the rounded panel with its cyan rim and
+   glow shows and nothing at all sits behind it. */
+body.window-dialog.dialog-float {
+  background: transparent;
+  /* The download dialog is the whole window: no transparent breathing room. */
+  --dialog-float-gap: 0px;
+}
+
+body.window-dialog.dialog-float .dialog-app {
+  display: grid;
+  place-items: center;
+  padding: var(--dialog-float-gap, 0);
+  background: none;
+}
+
+/* The modal host only wraps the panel here: let the card centre in the frame. */
+body.window-dialog.dialog-float .overlay {
+  display: contents;
+  position: static;
+}
+
+body.window-dialog.dialog-float .dialog-fileinfo {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  max-height: 100%;
+  border-radius: 18px;
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  /* Nothing sits behind a transparent window: the card is fully opaque and
+     draws no halo, so the whole frame around it stays 100% transparent. */
+  background-color: var(--bg-0);
+  backdrop-filter: none;
+  box-shadow: none;
+  animation: pop-in 0.16s ease-out;
+}
+
+body.window-dialog .dialog-refresh-app .popup-foot {
+  padding-bottom: 13px;
+}
+
 body.window-dialog .popup-foot {
   padding-bottom: 18px;
 }
@@ -2429,6 +2470,21 @@ body.window-dialog .popup-foot {
   border: 2px solid rgba(0, 240, 255, 0.2);
   border-top-color: var(--cyan);
   animation: spin 0.9s linear infinite;
+}
+
+/* Success keeps the waiting dialog's structure: a status badge beside the
+   message and the file name, so both steps read as the same dialog. */
+.refresh-ok-ico {
+  flex: none;
+  margin-top: 4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #04121f;
+  background: var(--cyan);
+  box-shadow: 0 0 12px -2px rgba(0, 240, 255, 0.75);
 }
 
 .refresh-warn {
