@@ -10,6 +10,7 @@ import { DuplicateDialog } from './DuplicateDialog';
 import { fileNameOf, folderOf, formatSize } from '../format';
 import { t } from '../i18n';
 import { CloseIcon, CopyIcon, DownloadIcon, FolderIcon, LinkIcon, MinimizeIcon, PlusIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface FileInfoDialogProps {
   mode: 'new' | 'refresh';
@@ -63,7 +64,7 @@ export function FileInfoDialog({
 }: FileInfoDialogProps) {
   const [url, setUrl] = useState(initialUrl);
   const [filename, setFilename] = useState(initialFilename ?? '');
-  const [dir, setDir] = useState(defaultDir);
+  const [dir, setDir] = useState(categoryDirs.other ?? defaultDir);
   const [category, setCategory] = useState('other');
   const [description, setDescription] = useState('');
   const [queue, setQueue] = useState('main');
@@ -75,6 +76,9 @@ export function FileInfoDialog({
   // Site video (YouTube, Facebook, TikTok, …): qualities, audio and captions.
   const [video, setVideo] = useState<VideoProbe | null>(null);
   const [videoChoice, setVideoChoice] = useState('');
+  // The caption track to embed in the file: one language, picked here from a
+  // dropdown rather than in the browser button's menu.
+  const [videoSub, setVideoSub] = useState('');
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoProbing, setVideoProbing] = useState(false);
   const [probing, setProbing] = useState(false);
@@ -104,6 +108,11 @@ export function FileInfoDialog({
     const chosen = probe.formats.find((item) => item.id === initialQuality) ?? probe.formats[0] ?? null;
     setVideo(probe);
     setVideoChoice(chosen?.id ?? '');
+    setVideoSub('');
+    // A video always belongs to the video category, so it lands in the video
+    // folder instead of the download root.
+    setCategory('video');
+    if (!dirTouched.current) setDir(categoryDirs.video ?? defaultDir);
     return chosen;
   };
 
@@ -117,6 +126,8 @@ export function FileInfoDialog({
       setInfo(null);
       setStream(null);
       setVideo(null);
+      setCategory('video');
+      if (!dirTouched.current) setDir(categoryDirs.video ?? defaultDir);
       setProbeFailed(false);
       setProbing(false);
       return;
@@ -418,7 +429,7 @@ export function FileInfoDialog({
         ext,
         title: video.title,
         label: chosen.label,
-        subtitles: [],
+        subtitles: videoSub ? [videoSub] : [],
         size: chosen.size,
         filename: videoName,
         dir: targetDir,
@@ -494,7 +505,7 @@ export function FileInfoDialog({
       >
         <div className="popup-head">
           <span className="head-ico">
-            <DownloadIcon size={15} />
+            <BrandIcon />
           </span>
           <span className="popup-title">
             {mode === 'refresh' ? t('fileInfo.refreshTitle') : t('fileInfo.title')}
@@ -634,6 +645,27 @@ export function FileInfoDialog({
                       ))}
                     </select>
                   </label>
+                  {video.subtitles.filter((track) => track.code && track.code !== 'live_chat').length > 0 ? (
+                    <label className="field" style={{ marginTop: 8 }}>
+                      <span style={{ fontSize: 11.5, color: 'var(--text-mute)' }}>{t('fileInfo.videoSubtitles')}</span>
+                      <select
+                        className="input"
+                        value={videoSub}
+                        title={t('fileInfo.videoSubsHint')}
+                        onChange={(event) => setVideoSub(event.target.value)}
+                      >
+                        <option value="">{t('fileInfo.videoNoSubtitles')}</option>
+                        {video.subtitles
+                          .filter((track) => track.code && track.code !== 'live_chat')
+                          .map((track) => (
+                            <option key={track.code} value={track.code}>
+                              {track.name}
+                              {track.auto ? ` · ${t('fileInfo.videoSubsAuto')}` : ''}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  ) : null}
                   <div className="opt-grid2" style={{ marginTop: 8 }}>
                     <label className="field">
                       <span>{t('fileInfo.streamFormat')}</span>
