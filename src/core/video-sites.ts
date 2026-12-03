@@ -513,6 +513,105 @@ async function downloadWithRanges(
  * Downloads a resolution (or the audio) into `dir/filename`, embedding the
  * chosen subtitles and muxing with FFmpeg. Returns the written path and size.
  */
+/** A two-letter code as the three-letter tag FFmpeg stores in the file. */
+const ISO3: Record<string, string> = {
+  ar: 'ara', en: 'eng', fr: 'fra', es: 'spa', de: 'deu', it: 'ita', pt: 'por', ru: 'rus',
+  tr: 'tur', hi: 'hin', ur: 'urd', fa: 'fas', id: 'ind', ms: 'msa', ja: 'jpn', ko: 'kor',
+  zh: 'zho', nl: 'nld', pl: 'pol', sv: 'swe', uk: 'ukr', he: 'heb', th: 'tha', vi: 'vie',
+  el: 'ell', ro: 'ron', hu: 'hun', cs: 'ces',
+};
+
+export function isoLanguage(code: string): string {
+  const base = String(code ?? '').split('-')[0].toLowerCase();
+  return ISO3[base] ?? (base.length === 3 ? base : 'und');
+}
+
+/** True when the file already carries at least one subtitle stream. */
+export async function hasSubtitleStream(ffmpeg: string, file: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const child = spawn(ffmpeg, ['-hide_banner', '-i', file], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString();
+      if (stderr.length > 200_000) stderr = stderr.slice(-100_000);
+    });
+    child.once('error', () => resolve(false));
+    child.once('close', () => resolve(/Stream #\d+:\d+.*: Subtitle:/i.test(stderr)));
+  });
+}
+
+/**
+ * Fetches one caption track on its own, so a track the site throttles mid-run
+ * (429) is asked for again instead of costing the video all of its subtitles.
+ * Returns the written `.srt`; throws the site's own reason when it refuses.
+ */
+async function fetchSubtitleTrack(
+  lang: string,
+  options: VideoDownloadOptions,
+  work: string,
+): Promise<string> {
+  const dir = path.join(work, `sub-${lang.replace(/[^a-z0-9_-]/gi, '_')}`);
+  const ffmpeg = resolveFfmpegPath(options.ffmpegPath);
+  let reason = '';
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
+    await fsp.mkdir(dir, { recursive: true });
+    const args = [
+      '--no-playlist', '--no-warnings', '--ignore-config', '--skip-download',
+      '--write-subs', '--write-auto-subs', '--sub-langs', lang,
+      '--sub-format', 'srt/vtt/best', '--retries', '5', '--no-mtime',
+      '-P', `temp:${dir}`, '-o', 'subtitle.%(ext)s',
+    ];
+    if (ffmpeg) args.push('--convert-subs', 'srt', '--ffmpeg-location', ffmpeg);
+    args.push(options.url);
+    const result = await run(args, { timeoutMs: 120_000, signal: options.signal, binary: options.ytDlpPath });
+    const files = (await fsp.readdir(dir).catch(() => [] as string[])).filter((name) =>
+      /^subtitle.*\.(srt|vtt)$/i.test(name),
+    );
+    if (result.code === 0 && files.length > 0) {
+      files.sort((a, b) => Number(!/\.srt$/i.test(a)) - Number(!/\.srt$/i.test(b)));
+      return path.join(dir, files[0]);
+    }
+    reason = reasonOf(result.stderr) || 'this page has no subtitle track in that language';
+    // Only a throttled or dropped connection is worth asking again.
+    if (!/429|too many requests|timed? ?out|econnreset|temporar/i.test(reason)) throw new Error(reason);
+    if (options.signal?.aborted) throw abortError();
+    if (attempt < 3) await new Promise((done) => setTimeout(done, attempt * 2000));
+  }
+  throw new Error(reason || 'this page refused its subtitle track');
+}
+
+/** Muxes the fetched caption tracks into the finished media, in place. */
+export async function muxSubtitleTracks(
+  file: string,
+  tracks: { lang: string; file: string }[],
+  container: 'mp4' | 'mkv',
+  ffmpeg: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const out = path.join(path.dirname(file), `muxed.${container}`);
+  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', file];
+  for (const track of tracks) args.push('-i', track.file);
+  args.push('-map', '0');
+  tracks.forEach((_, index) => args.push('-map', String(index + 1)));
+  args.push('-c', 'copy', '-c:s', container === 'mkv' ? 'srt' : 'mov_text');
+  tracks.forEach((track, index) => args.push(`-metadata:s:s:${index}`, `language=${isoLanguage(track.lang)}`));
+  args.push('-f', container === 'mkv' ? 'matroska' : 'mp4', out);
+  try {
+    await runFfmpeg(ffmpeg, args, signal);
+  } catch (error) {
+    console.warn('[mobdi video] the subtitles could not be muxed into the file:', error);
+    await fsp.rm(out, { force: true }).catch(() => {});
+    return file;
+  }
+  await fsp.rm(file, { force: true }).catch(() => {});
+  return out;
+}
+
+/**
+ * Downloads a resolution (or the audio) into `dir/filename`, embedding the
+ * chosen subtitles and muxing with FFmpeg. Returns the written path and size.
+ */
 export async function downloadVideoPage(options: VideoDownloadOptions): Promise<{ savePath: string; size: number }> {
   const signal = options.signal;
   if (signal?.aborted) throw abortError();
@@ -568,7 +667,7 @@ export async function downloadVideoPage(options: VideoDownloadOptions): Promise<
    * `withSubtitles` is false for the retry a refused caption track triggers;
    * `chunked` is false when the site refuses ranged requests.
    */
-  const buildArgs = (withSubtitles: boolean, chunked: boolean): string[] => {
+  const buildArgs = (chunked: boolean): string[] => {
     const args = [...baseArgs];
     if (chunked) args.push('--http-chunk-size', HTTP_CHUNK_SIZE);
     if (options.kind === 'audio') {
@@ -576,17 +675,6 @@ export async function downloadVideoPage(options: VideoDownloadOptions): Promise<
     } else {
       const container = options.ext === 'mkv' ? 'mkv' : 'mp4';
       args.push('--merge-output-format', container, '--embed-metadata', '--remux-video', container);
-      if (withSubtitles && subtitles.length > 0) {
-        args.push(
-          '--write-subs',
-          '--write-auto-subs',
-          '--sub-langs',
-          subtitles.join(','),
-          '--convert-subs',
-          'srt',
-          '--embed-subs',
-        );
-      }
     }
     args.push(options.url);
     return args;
@@ -677,31 +765,19 @@ export async function downloadVideoPage(options: VideoDownloadOptions): Promise<
   });
 
   /** A site without ranged requests fails the very first chunk; fall back once. */
-  const attempt = async (withSubtitles: boolean): Promise<void> => {
+  const attempt = async (): Promise<void> => {
     try {
-      await execute(buildArgs(withSubtitles, true));
+      await execute(buildArgs(true));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (!/chunk|range|416|did not get any data blocks/i.test(`${message} ${stderr}`)) throw error;
       console.warn('[mobdi video] the site refused a ranged download, retrying on one connection:', message);
-      await execute(buildArgs(withSubtitles, false));
+      await execute(buildArgs(false));
     }
   };
 
   if (!fetched) {
-    try {
-      await attempt(true);
-    } catch (error) {
-      // A caption track the site refuses (429, 403, a region lock) must not throw
-      // the finished video away: retry once without the subtitles.
-      const message = error instanceof Error ? error.message : String(error);
-      if (subtitles.length > 0 && /subtitle|xattr|429|too many requests/i.test(`${message} ${stderr}`)) {
-        console.warn('[mobdi video] the site refused its subtitles, retrying without them:', message);
-        await attempt(false);
-      } else {
-        throw error;
-      }
-    }
+    await attempt();
   }
 
   let produced: string;
@@ -736,6 +812,28 @@ export async function downloadVideoPage(options: VideoDownloadOptions): Promise<
     await fsp.copyFile(produced, target);
   }
   const stat = await fsp.stat(target);
+
+  // Subtitles are delivered as their own .srt next to the video, with exactly
+  // the video's base name (one language: video.srt; several: video.<lang>.srt).
+  // The video itself is never muxed or renamed.
+  const subtitleLangs = options.kind === 'audio' ? [] : subtitles.slice(0, 4);
+  if (subtitleLangs.length > 0) {
+    const stem = options.filename.replace(/\.[^.]+$/, '');
+    for (const lang of subtitleLangs) {
+      try {
+        const source = await fetchSubtitleTrack(lang, options, work);
+        const clean = (lang.split('.')[0] || 'sub').replace(/[^a-z0-9-]/gi, '_');
+        const subName = subtitleLangs.length === 1 ? `${stem}.srt` : `${stem}.${clean}.srt`;
+        await fsp.copyFile(source, path.join(options.dir, subName));
+      } catch (error) {
+        console.warn(
+          `[mobdi video] the ${lang} subtitle track was not offered:`,
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
+  }
+
   await fsp.rm(work, { recursive: true, force: true }).catch(() => {});
   return { savePath: target, size: stat.size };
 }
