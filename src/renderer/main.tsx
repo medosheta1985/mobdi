@@ -50,6 +50,8 @@ if (auxView) document.body.classList.add('window-aux');
 if (playlistView) document.body.classList.add('window-playlist');
 if (torrentView) document.body.classList.add('window-torrent');
 if (dialogView) document.body.classList.add('window-dialog');
+// The file-info and refresh dialogs float as a card: their window is transparent.
+if (fileInfoUrl !== null || refreshJobId !== null) document.body.classList.add('dialog-float');
 
 installTorrentDrop();
 

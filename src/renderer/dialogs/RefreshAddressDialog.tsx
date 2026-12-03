@@ -4,7 +4,7 @@ import type { DownloadJob, RefreshCheck } from '../api';
 import { api, beginRefreshWait, cancelRefreshWait, minimizeWindow, onRefreshCaptured } from '../api';
 import { formatSize } from '../format';
 import { t } from '../i18n';
-import { CloseIcon, MinimizeIcon, RefreshIcon } from '../components/Icons';
+import { CheckIcon, CloseIcon, MinimizeIcon, RefreshIcon } from '../components/Icons';
 
 type Stage = 'confirm' | 'waiting' | 'warning' | 'success' | 'error';
 
@@ -132,7 +132,7 @@ export function RefreshAddressDialog({
       <div className={`popup dialog-fileinfo dialog-refresh stage-${stage}`} role="dialog" aria-label={title}>
         <div className="popup-head">
           <span className="head-ico">
-            <RefreshIcon size={15} />
+            {stage === 'success' ? <CheckIcon size={15} /> : <RefreshIcon size={15} />}
           </span>
           <span className="popup-title" title={title}>
             {title}
@@ -178,7 +178,26 @@ export function RefreshAddressDialog({
             </>
           ) : null}
 
-          {stage === 'success' ? <p className="refresh-copy">{t('refresh.success')}</p> : null}
+          {stage === 'success' ? (
+            <>
+              <div className="refresh-wait-row">
+                <span className="refresh-ok-ico">
+                  <CheckIcon size={10} />
+                </span>
+                <div>
+                  <p className="refresh-copy">{t('refresh.success')}</p>
+                  <p className="refresh-copy refresh-file" dir="auto">
+                    {job.filename}
+                  </p>
+                </div>
+              </div>
+              {job.size > 0 ? (
+                <div className="hint" dir="ltr">
+                  {formatSize(job.downloaded)} / {formatSize(job.size)} · {percent.toFixed(1)}%
+                </div>
+              ) : null}
+            </>
+          ) : null}
 
           {stage === 'warning' && warning ? (
             <div className="refresh-warn" role="alert">

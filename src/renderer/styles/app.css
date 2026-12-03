@@ -2390,8 +2390,8 @@ body.window-dialog .popup-body {
    window itself is transparent, so only the rounded panel with its cyan rim and
    glow shows and nothing at all sits behind it. */
 body.window-dialog.dialog-float {
-  background: transparent;
-  /* The download dialog is the whole window: no transparent breathing room. */
+  /* Opaque window and opaque page: no transparent gap or corners can show. */
+  background: var(--bg-0);
   --dialog-float-gap: 0px;
 }
 
@@ -2399,7 +2399,7 @@ body.window-dialog.dialog-float .dialog-app {
   display: grid;
   place-items: center;
   padding: var(--dialog-float-gap, 0);
-  background: none;
+  background: var(--bg-0);
 }
 
 /* The modal host only wraps the panel here: let the card centre in the frame. */
@@ -2410,13 +2410,13 @@ body.window-dialog.dialog-float .overlay {
 
 body.window-dialog.dialog-float .dialog-fileinfo {
   width: 100%;
-  max-width: 640px;
+  max-width: none;
   height: auto;
   max-height: 100%;
-  border-radius: 18px;
-  border: 1px solid rgba(0, 240, 255, 0.28);
-  /* Nothing sits behind a transparent window: the card is fully opaque and
-     draws no halo, so the whole frame around it stays 100% transparent. */
+  border-radius: 0;
+  border: 1px solid var(--line-strong);
+  /* An opaque page fills the whole window: there is nothing transparent to see
+     around the card, not even at the four corners. */
   background-color: var(--bg-0);
   backdrop-filter: none;
   box-shadow: none;

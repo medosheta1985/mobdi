@@ -1748,6 +1748,11 @@ function armDialogReveal(window: BrowserWindow): void {
 }
 
 /** Opens (or raises) the standalone Download File Info window for one link. */
+/** The opaque window colour behind the floating download dialogs. */
+function dialogWindowBackground(): string {
+  return engine?.getSettings().theme === 'light' ? '#eef4fc' : '#05070f';
+}
+
 function openFileInfoWindow(request: {
   url: string;
   filename?: string;
@@ -1764,8 +1769,8 @@ function openFileInfoWindow(request: {
     return existing;
   }
 
-  // A transparent window that is exactly the card: no rim of empty transparent
-  // space around it, so only the dialog itself is visible.
+  // An opaque window that is exactly the card: no transparent rim or rounded
+  // corners for the desktop to show through — only the dialog is visible.
   const window = new BrowserWindow({
     width: 624,
     height: 604,
@@ -1774,9 +1779,9 @@ function openFileInfoWindow(request: {
     frame: false,
     resizable: false,
     maximizable: false,
-    transparent: true,
+    transparent: false,
     hasShadow: false,
-    backgroundColor: '#00000000',
+    backgroundColor: dialogWindowBackground(),
     show: false,
     skipTaskbar: false,
     title: 'معلومات ملف التحميل — مبدع | Mobdi',
@@ -1871,9 +1876,9 @@ function openRefreshWindow(jobId: string): BrowserWindow {
     frame: false,
     resizable: false,
     maximizable: false,
-    transparent: true,
+    transparent: false,
     hasShadow: false,
-    backgroundColor: '#00000000',
+    backgroundColor: dialogWindowBackground(),
     show: false,
     skipTaskbar: false,
     title: job ? `تحديث عنوان التحميل — ${job.filename}` : 'تحديث عنوان التحميل — مبدع | Mobdi',

@@ -507,6 +507,10 @@
   background: var(--bg-0);
 }
 
+[data-theme='light'] body.window-dialog.dialog-float {
+  background: var(--bg-0);
+}
+
 [data-theme='light'] .pw-title,
 [data-theme='light'] .pw-title .pct {
   color: var(--text);
@@ -745,6 +749,12 @@
 [data-theme='light'] .refresh-wait-row .ring {
   border-color: rgba(2, 132, 199, 0.2);
   border-top-color: #0284c7;
+}
+
+[data-theme='light'] .refresh-ok-ico {
+  color: #fff;
+  background: #0284c7;
+  box-shadow: 0 0 10px -2px rgba(2, 132, 199, 0.6);
 }
 
 [data-theme='light'] ::selection {

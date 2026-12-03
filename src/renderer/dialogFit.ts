@@ -27,7 +27,14 @@ export function useDialogWindowFit(): void {
         const foot = popup.querySelector<HTMLElement>('.popup-foot');
         if (!head || !body || !foot) continue;
         // The body may be scrolled (tiny screen): scrollHeight is the full form.
-        const height = head.offsetHeight + body.scrollHeight + foot.offsetHeight;
+        // A window that floats its card (file info, refresh) keeps a transparent
+        // gap on every side; --dialog-float-gap carries its size here.
+        const gap = parseFloat(getComputedStyle(document.body).getPropertyValue('--dialog-float-gap')) || 0;
+        const margin = gap * 2;
+        // The panel's own rim also takes room inside the frame it fills.
+        const panelStyle = getComputedStyle(popup);
+        const rim = (parseFloat(panelStyle.borderTopWidth) || 0) + (parseFloat(panelStyle.borderBottomWidth) || 0);
+        const height = head.offsetHeight + body.scrollHeight + foot.offsetHeight + margin + rim;
         desired = Math.max(desired, height);
       }
       if (!desired || Math.abs(desired - last) < 2) return;
