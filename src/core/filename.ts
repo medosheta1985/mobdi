@@ -123,3 +123,22 @@ export async function uniquePath(
   }
   return candidate;
 }
+
+/** The short quality tag used in a video file name: 1080, 720, 480, … */
+export function qualityTag(label?: string): string {
+  const text = String(label ?? '').trim();
+  const digits = text.match(/\d{3,4}/)?.[0];
+  if (digits) return digits;
+  return text.replace(/[^a-z0-9]+/gi, '').slice(0, 8);
+}
+
+/** Adds (or replaces) the _quality suffix before the extension. */
+export function withQualityTag(filename: string, label?: string): string {
+  const tag = qualityTag(label);
+  if (!tag) return filename;
+  const ext = filename.match(/\.[a-z0-9]{1,5}$/i)?.[0] ?? '';
+  const stem = ext ? filename.slice(0, -ext.length) : filename;
+  const clean = stem.replace(/_\d{3,4}[a-z0-9]*$/i, '').replace(/[ _]+$/, '');
+  return `${clean}_${tag}${ext}`;
+}
+

@@ -6,7 +6,7 @@ import path from 'node:path';
 
 import { detectCategory } from './categories';
 import { findDuplicateJob, isLiveStatus, normalizePathKey, sameTargetPath, type DuplicateAction } from './duplicates';
-import { decodeFilenameFromUrl, parseContentDisposition, sanitizeFilename, uniquePath } from './filename';
+import { decodeFilenameFromUrl, parseContentDisposition, sanitizeFilename, uniquePath, withQualityTag } from './filename';
 import { DEFAULT_HEADERS, HttpStatusError, MediaStallError, RangeUnsupportedError, describeError, isRetryableStatus } from './http';
 import { mediaFetch } from './media-fetch';
 import { PARALLEL_CONNECTIONS, downloadVideoPage, downloadVideoSubtitles, probeVideoPage } from './video-sites';
@@ -841,7 +841,8 @@ export class DownloadEngine extends EventEmitter {
       baseName = sanitizeFilename(`${input.title || 'video'}`).replace(/\.[a-z0-9]{1,5}$/i, '') || 'video';
       baseName = `${baseName}.${container}`;
     }
-    const filename = sanitizeFilename(baseName);
+    const rawFilename = sanitizeFilename(baseName);
+    const filename = input.kind === 'audio' ? rawFilename : withQualityTag(rawFilename, input.label);
     const category = 'video';
     const dir = (input.dir ?? '').trim() || this.options.saveTo.categoryDirs[category] || this.settings.lastDir;
     const target = await this.duplicateTarget(dir, filename, input.duplicateAction);

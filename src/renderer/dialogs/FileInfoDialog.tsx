@@ -8,6 +8,7 @@ import { api, copyText, isDesktop, minimizeWindow, rememberDuplicateRule } from 
 import type { DuplicateCheck, JobInit, ProbeResult, StreamProbe, VideoProbe } from '../api';
 import { DuplicateDialog } from './DuplicateDialog';
 import { fileNameOf, folderOf, formatSize } from '../format';
+import { withQualityTag } from '../../core/filename';
 import { t } from '../i18n';
 import { CloseIcon, CopyIcon, DownloadIcon, FolderIcon, LinkIcon, MinimizeIcon, PlusIcon } from '../components/Icons';
 import { BrandIcon } from '../components/BrandIcon';
@@ -155,7 +156,7 @@ export function FileInfoDialog({
           const chosen = applyVideoProbe(probe);
           setVideoError(null);
           if (!nameTouched.current) {
-            setFilename(`${probe.title}.${chosen?.kind === 'audio' ? 'mp3' : format}`);
+            setFilename(withQualityTag(`${probe.title}.${chosen?.kind === 'audio' ? 'mp3' : format}`, chosen?.kind === 'audio' ? '' : chosen?.label));
           }
         } catch (error) {
           if (cancelled) return;
@@ -221,7 +222,7 @@ export function FileInfoDialog({
             if (cancelled) return;
             const chosen = applyVideoProbe(probe);
             if (!nameTouched.current) {
-              setFilename(`${probe.title}.${chosen?.kind === 'audio' ? 'mp3' : format}`);
+              setFilename(withQualityTag(`${probe.title}.${chosen?.kind === 'audio' ? 'mp3' : format}`, chosen?.kind === 'audio' ? '' : chosen?.label));
             }
           } catch {
             /* keep the plain file information */
@@ -237,7 +238,7 @@ export function FileInfoDialog({
           if (cancelled) return;
           const chosen = applyVideoProbe(probe);
           if (!nameTouched.current) {
-            setFilename(`${probe.title}.${chosen?.kind === 'audio' ? 'mp3' : format}`);
+            setFilename(withQualityTag(`${probe.title}.${chosen?.kind === 'audio' ? 'mp3' : format}`, chosen?.kind === 'audio' ? '' : chosen?.label));
           }
           setProbeFailed(false);
         } catch {
@@ -633,7 +634,10 @@ export function FileInfoDialog({
                         setVideoChoice(event.target.value);
                         if (item && !nameTouched.current) {
                           setFilename((current) =>
-                            current.replace(/\.[a-z0-9]{1,5}$/i, `.${item.kind === 'audio' ? 'mp3' : format}`),
+                            withQualityTag(
+                              current.replace(/\.[a-z0-9]{1,5}$/i, `.${item.kind === 'audio' ? 'mp3' : format}`),
+                              item.kind === 'audio' ? '' : item.label,
+                            ),
                           );
                         }
                       }}
