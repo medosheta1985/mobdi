@@ -4,6 +4,27 @@
    pill inputs and pill action buttons, circular window controls.
    ============================================================ */
 
+body.window-dialog.dialog-float .dialog-app {
+  position: relative;
+}
+
+/* Dim and blur whatever sits behind the card, so table rows and labels from the
+   main window cannot ghost through the dialog fields. */
+body.window-dialog.dialog-float .dialog-app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: rgba(3, 7, 18, 0.58);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+body.window-dialog.dialog-float .dialog-app > * {
+  position: relative;
+  z-index: 1;
+}
+
 body.window-dialog.dialog-float .dialog-fileinfo {
   position: relative;
   isolate: isolate;

@@ -766,6 +766,7 @@ export function FileInfoDialog({
                   id="fio-desc"
                   className="input desc-input"
                   value={description}
+                  placeholder={t('fileInfo.descriptionPlaceholder')}
                   onChange={(event) => setDescription(event.target.value)}
                 />
               </div>
