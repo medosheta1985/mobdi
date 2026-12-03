@@ -2392,7 +2392,7 @@ body.window-dialog .popup-body {
 body.window-dialog.dialog-float {
   /* The dialog is a floating glass card: the window around it is transparent. */
   background: transparent;
-  --dialog-float-gap: 22px;
+  --dialog-float-gap: 60px;
 }
 
 body.window-dialog.dialog-float .dialog-app {
@@ -2418,9 +2418,9 @@ body.window-dialog.dialog-float .dialog-fileinfo {
   background: rgba(10, 17, 32, 0.9);
   backdrop-filter: blur(24px) saturate(160%);
   box-shadow:
-    0 30px 90px rgba(0, 0, 0, 0.65),
-    0 0 40px rgba(34, 211, 238, 0.22),
-    0 0 80px rgba(168, 85, 247, 0.18);
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    0 0 18px rgba(34, 211, 238, 0.2),
+    0 0 28px rgba(168, 85, 247, 0.14);
   animation: pop-in 0.16s ease-out;
 }
 

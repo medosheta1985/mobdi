@@ -1767,8 +1767,8 @@ function openFileInfoWindow(request: {
   // Phase 1 of the new global theme: a transparent frameless window whose
   // rounded glass card carries a cyan→purple gradient border and glow.
   const window = new BrowserWindow({
-    width: 664,
-    height: 660,
+    width: 740,
+    height: 700,
     minWidth: 564,
     minHeight: 180,
     frame: false,
@@ -1863,8 +1863,8 @@ function openRefreshWindow(jobId: string): BrowserWindow {
   const job = engine?.getJob(jobId);
   // Phase 1: the refresh dialog floats as the same transparent glass card.
   const window = new BrowserWindow({
-    width: 664,
-    height: 560,
+    width: 740,
+    height: 600,
     minWidth: 544,
     minHeight: 200,
     frame: false,

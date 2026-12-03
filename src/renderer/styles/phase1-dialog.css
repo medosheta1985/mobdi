@@ -8,16 +8,19 @@ body.window-dialog.dialog-float .dialog-app {
   position: relative;
 }
 
-/* Dim and blur whatever sits behind the card, so table rows and labels from the
-   main window cannot ghost through the dialog fields. */
-body.window-dialog.dialog-float .dialog-app::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background: rgba(3, 7, 18, 0.58);
-  backdrop-filter: blur(6px);
-  pointer-events: none;
+/* Absolutely nothing is painted outside the rounded card: no dim rectangle,
+   no grid, no gradient fill. The card's higher opacity keeps text crisp. */
+body.window-dialog.dialog-float,
+body.window-dialog.dialog-float #root,
+body.window-dialog.dialog-float .dialog-app {
+  background: transparent !important;
+}
+
+body.window-dialog.dialog-float .dialog-app::before,
+body.window-dialog.dialog-float .dialog-app::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
 }
 
 body.window-dialog.dialog-float .dialog-app > * {
@@ -28,6 +31,7 @@ body.window-dialog.dialog-float .dialog-app > * {
 body.window-dialog.dialog-float .dialog-fileinfo {
   position: relative;
   isolate: isolate;
+  overflow: hidden;
   padding: 0;
   color: #f8fafc;
   font-family: 'Segoe UI', 'Cairo', 'Tajawal', Tahoma, sans-serif;
@@ -257,10 +261,9 @@ body.window-dialog.dialog-float .dialog-fileinfo .popup-foot .btn:last-child:hov
   color: #0f172a;
   background: rgba(255, 255, 255, 0.82);
   box-shadow:
-    0 26px 70px rgba(25, 60, 110, 0.22),
-    0 0 32px rgba(34, 211, 238, 0.18),
-    0 0 60px rgba(168, 85, 247, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    0 18px 44px rgba(25, 60, 110, 0.18),
+    0 0 18px rgba(34, 211, 238, 0.18),
+    0 0 30px rgba(168, 85, 247, 0.12);
 }
 
 [data-theme='light'] body.window-dialog.dialog-float .dialog-fileinfo .popup-title {
