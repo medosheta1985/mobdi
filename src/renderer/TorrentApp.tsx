@@ -823,7 +823,7 @@ export function TorrentApp() {
     <div className={`tr-app tr-${appTheme}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <header className="tr-titlebar" onDoubleClick={() => undefined}>
         <div className="tr-title">
-          <span className="tr-logo" aria-hidden />
+          <img className="tr-logo" src="./icons/mobdi-64.png" alt="" aria-hidden draggable={false} />
           <span className="tr-title-text">{t.title}</span>
           <span className={`tr-engine${state?.ready ? ' on' : ''}`} title={state?.ready ? '' : state?.error ?? t.notices.unavailable}>
             {t.notices.engine}: {state?.ready ? '✓' : t.notices.unavailable}

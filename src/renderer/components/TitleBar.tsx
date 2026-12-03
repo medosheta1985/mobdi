@@ -1,14 +1,12 @@
 import { isDesktop, minimizeToTray, minimizeWindow } from '../api';
 import { t } from '../i18n';
-import { CloseIcon, DownloadIcon, MinimizeIcon } from './Icons';
+import { CloseIcon, MinimizeIcon } from './Icons';
 
 export function TitleBar() {
   return (
     <header className="titlebar" onDoubleClick={() => undefined}>
       <div className="brand">
-        <span className="brand-badge">
-          <DownloadIcon size={13} />
-        </span>
+        <img className="brand-badge" src="./icons/mobdi-64.png" alt="" draggable={false} />
         <span className="brand-name">مبدع</span>
         <span className="brand-latin">Mobdi</span>
         <span className="brand-sep" />

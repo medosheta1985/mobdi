@@ -4,7 +4,8 @@ import { CATEGORY_FOLDERS } from '../../core/options';
 import { api } from '../api';
 import type { Options, Settings } from '../api';
 import { t } from '../i18n';
-import { CloseIcon, FolderIcon, GearIcon } from '../components/Icons';
+import { CloseIcon, FolderIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 import { ExtensionGuide } from './ExtensionGuide';
 
 interface OptionsDialogProps {
@@ -94,7 +95,7 @@ export function OptionsDialog({ options, settings, onClose, onSaved, onDesktopOn
     <div className={`popup opt-window${standalone ? ' standalone' : ''}`} role="dialog" aria-modal={standalone ? undefined : true} aria-label={t('options.title')}>
       <div className="popup-head">
         <span className="head-ico">
-          <GearIcon size={15} />
+          <BrandIcon />
         </span>
         <span className="popup-title">{t('options.title')}</span>
         <div className="pw-controls">

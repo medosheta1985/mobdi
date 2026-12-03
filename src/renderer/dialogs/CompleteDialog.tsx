@@ -5,7 +5,8 @@ import { api, copyText, isDesktop, minimizeWindow, startDrag } from '../api';
 import type { DownloadJob } from '../api';
 import { formatSize } from '../format';
 import { t } from '../i18n';
-import { CheckIcon, CloseIcon, CopyIcon, FileIcon, FolderIcon, LinkIcon, MinimizeIcon, MoveIcon, PlayIcon } from '../components/Icons';
+import { CloseIcon, CopyIcon, FileIcon, FolderIcon, LinkIcon, MinimizeIcon, MoveIcon, PlayIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface CompleteDialogProps {
   job: DownloadJob;
@@ -52,7 +53,7 @@ export function CompleteDialog({ job, onClose, onDesktopOnly }: CompleteDialogPr
       <div className="popup dialog-fileinfo dialog-complete" role="dialog" aria-modal="true" aria-label={t('complete.title')}>
         <div className="popup-head">
           <span className="head-ico complete">
-            <CheckIcon size={15} />
+            <BrandIcon />
           </span>
           <span className="popup-title">{t('complete.title')}</span>
           <div className="dlg-controls">

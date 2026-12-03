@@ -173,6 +173,21 @@ function surfaceWindow(window: BrowserWindow | null | undefined): void {
   pulseTimer.unref?.();
 }
 
+/**
+ * Places a window in the middle of the main window — or of the screen's work
+ * area when the main window is hidden in the tray.
+ */
+function centerOverMain(window: BrowserWindow): void {
+  const [width, height] = window.getSize();
+  const host =
+    mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() ? mainWindow.getBounds() : null;
+  const area = host ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  window.setPosition(
+    Math.round(area.x + (area.width - width) / 2),
+    Math.round(area.y + (area.height - height) / 2),
+  );
+}
+
 /** Brings the already-running app forward, restoring it if hidden in the tray. */
 function showMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) {
@@ -396,10 +411,10 @@ function openPlaylistWindow(url = ''): void {
   }
 
   const window = new BrowserWindow({
-    width: 1120,
-    height: 780,
-    minWidth: 940,
-    minHeight: 620,
+    width: 840,
+    height: 560,
+    minWidth: 760,
+    minHeight: 480,
     frame: false,
     resizable: true,
     backgroundColor: '#00000000',
@@ -420,7 +435,10 @@ function openPlaylistWindow(url = ''): void {
   void window.loadFile(path.join(distDir, 'index.html'), {
     query: { view: 'playlist', ...(url ? { url } : {}) },
   });
-  window.once('ready-to-show', () => surfaceWindow(window));
+  window.once('ready-to-show', () => {
+    centerOverMain(window);
+    surfaceWindow(window);
+  });
   window.on('closed', () => auxWindows.delete('playlist'));
   auxWindows.set('playlist', window);
 }
@@ -1018,18 +1036,19 @@ function deliverRefreshCapture(url: string, headers: Record<string, string>, acc
   return true;
 }
 
-/** Cache of per-progress tray badge images loaded from dist/icons. */
+/** Animation frames the download badge is generated with (scripts/gen-icons.mjs). */
+const DOWNLOAD_BADGE_FRAMES = 6;
+/** Cache of the tray badge animation frames loaded from dist/icons. */
 const downloadBadgeCache = new Map<number, Electron.NativeImage>();
 
-/** The 32px progress badge for a download at `percent` (0..100). */
-function downloadBadge(percent: number): Electron.NativeImage | null {
-  const clamped = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
-  const bucket = Math.round(clamped / 10) * 10;
-  const cached = downloadBadgeCache.get(bucket);
+/** One animation frame of the 32px download badge: the mark with travelling light. */
+function downloadBadge(frame: number): Electron.NativeImage | null {
+  const index = ((frame % DOWNLOAD_BADGE_FRAMES) + DOWNLOAD_BADGE_FRAMES) % DOWNLOAD_BADGE_FRAMES;
+  const cached = downloadBadgeCache.get(index);
   if (cached) return cached;
-  const image = nativeImage.createFromPath(path.join(iconsDir, `tray-download-${bucket}.png`));
+  const image = nativeImage.createFromPath(path.join(iconsDir, `tray-download-anim-${index}.png`));
   if (image.isEmpty()) return null;
-  downloadBadgeCache.set(bucket, image);
+  downloadBadgeCache.set(index, image);
   return image;
 }
 
@@ -1046,7 +1065,40 @@ function percentOf(job: DownloadJob): number {
 }
 
 /** Per-download tray badges, one distinct Tray per active progress window. */
-const downloadTrays = new Map<string, { tray: Tray; bucket: number }>();
+const downloadTrays = new Map<string, { tray: Tray; running: boolean }>();
+
+/** Drives the travelling light on the badges while a download is running. */
+let downloadBadgeFrame = 0;
+let downloadBadgeTimer: ReturnType<typeof setInterval> | null = null;
+
+function stopDownloadBadgeAnimation(): void {
+  if (!downloadBadgeTimer) return;
+  clearInterval(downloadBadgeTimer);
+  downloadBadgeTimer = null;
+}
+
+function stepDownloadBadges(): void {
+  const running = [...downloadTrays.values()].filter((entry) => entry.running);
+  if (running.length === 0) {
+    stopDownloadBadgeAnimation();
+    return;
+  }
+  downloadBadgeFrame = (downloadBadgeFrame + 1) % DOWNLOAD_BADGE_FRAMES;
+  const image = downloadBadge(downloadBadgeFrame);
+  if (!image) return;
+  for (const entry of running) {
+    try {
+      entry.tray.setImage(image);
+    } catch {
+      /* the badge went away between ticks */
+    }
+  }
+}
+
+function startDownloadBadgeAnimation(): void {
+  if (downloadBadgeTimer) return;
+  downloadBadgeTimer = setInterval(stepDownloadBadges, 120);
+}
 
 /** Destroys a per-download tray badge and drops it from the map. */
 function disposeDownloadTray(jobId: string): void {
@@ -1059,6 +1111,7 @@ function disposeDownloadTray(jobId: string): void {
   } catch {
     /* already destroyed */
   }
+  if (downloadTrays.size === 0) stopDownloadBadgeAnimation();
 }
 
 /**
@@ -1075,9 +1128,10 @@ function needsTrayBadge(jobId: string): boolean {
 
 /**
  * One notification-area icon per hidden download window — independent of the
- * transfer state. Each icon shows that download's progress ring and clicking it
- * raises exactly that window; the icon goes away as soon as the window is
- * visible again or destroyed.
+ * transfer state. While the transfer runs the icon plays its travelling light,
+ * the tooltip carries the percentage, and clicking it raises exactly that
+ * window; the icon goes away as soon as the window is visible again or
+ * destroyed.
  */
 function syncDownloadTrays(): void {
   if (!tray) return;
@@ -1089,11 +1143,11 @@ function syncDownloadTrays(): void {
     if (!job) continue;
     seen.add(jobId);
     const percent = percentOf(job);
-    const bucket = Math.round(percent / 10) * 10;
+    const running = job.status === 'downloading' || job.status === 'connecting';
     const existing = downloadTrays.get(jobId);
 
     if (!existing) {
-      const image = downloadBadge(percent);
+      const image = downloadBadge(0);
       if (!image) continue;
       let badge: Tray;
       try {
@@ -1105,17 +1159,18 @@ function syncDownloadTrays(): void {
       // One-shot bring-to-front for this specific download, background or not.
       badge.on('click', () => revealProgressWindow(jobId));
       badge.on('double-click', () => revealProgressWindow(jobId));
-      downloadTrays.set(jobId, { tray: badge, bucket });
+      downloadTrays.set(jobId, { tray: badge, running });
+      if (running) startDownloadBadgeAnimation();
       console.info('[mobdi tray] download badge added', job.filename, `${percent.toFixed(0)}%`);
       continue;
     }
 
-    if (existing.bucket !== bucket) {
-      const image = downloadBadge(percent);
-      if (image) {
-        existing.tray.setImage(image);
-        existing.bucket = bucket;
-      }
+    if (existing.running !== running) {
+      existing.running = running;
+      // A paused download keeps the still frame instead of a moving one.
+      const image = downloadBadge(running ? downloadBadgeFrame : 0);
+      if (image) existing.tray.setImage(image);
+      if (running) startDownloadBadgeAnimation();
     }
     existing.tray.setToolTip(`مبدع | Mobdi — ${job.filename} — ${percent.toFixed(0)}%`);
   }
@@ -2049,10 +2104,10 @@ function openTorrentWindow(): BrowserWindow {
   }
 
   const window = new BrowserWindow({
-    width: 1240,
-    height: 820,
-    minWidth: 960,
-    minHeight: 620,
+    width: 960,
+    height: 680,
+    minWidth: 860,
+    minHeight: 560,
     frame: false,
     resizable: true,
     backgroundColor: '#00000000',
@@ -2071,7 +2126,10 @@ function openTorrentWindow(): BrowserWindow {
   });
 
   void window.loadFile(path.join(distDir, 'index.html'), { query: { view: 'torrent' } });
-  window.once('ready-to-show', () => surfaceWindow(window));
+  window.once('ready-to-show', () => {
+    centerOverMain(window);
+    surfaceWindow(window);
+  });
   window.on('closed', () => auxWindows.delete('torrent'));
   auxWindows.set('torrent', window);
   return window;

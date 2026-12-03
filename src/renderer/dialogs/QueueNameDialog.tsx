@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { t } from '../i18n';
 import { CloseIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface QueueNameDialogProps {
   title: string;
@@ -22,6 +23,9 @@ export function QueueNameDialog({ title, onSubmit, onClose }: QueueNameDialogPro
     <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="popup dialog-queue-name" role="dialog" aria-modal="true" aria-label={title}>
         <div className="popup-head">
+          <span className="head-ico">
+            <BrandIcon />
+          </span>
           <span className="popup-title">{title}</span>
           <button type="button" className="x-btn" onClick={onClose} aria-label={t('common.close')}>
             <CloseIcon size={12} />

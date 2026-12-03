@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { t } from './i18n';
 import { CloseIcon } from './components/Icons';
+import { BrandIcon } from './components/BrandIcon';
 
 /**
  * The queue's "after the queue" action, shown as a clear, cancelable countdown
@@ -30,6 +31,9 @@ export function CountdownApp() {
     <div className="app dialog-app countdown-app">
       <div className="popup dialog-fileinfo countdown-card" role="dialog" aria-modal="true" aria-label={t('countdown.title')}>
         <div className="popup-head">
+          <span className="head-ico">
+            <BrandIcon />
+          </span>
           <span className="popup-title">{t('countdown.title')}</span>
           <button type="button" className="x-btn" onClick={() => answer('cancel')} aria-label={t('countdown.cancel')}>
             <CloseIcon size={12} />

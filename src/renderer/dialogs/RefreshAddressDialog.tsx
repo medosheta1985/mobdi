@@ -4,7 +4,8 @@ import type { DownloadJob, RefreshCheck } from '../api';
 import { api, beginRefreshWait, cancelRefreshWait, minimizeWindow, onRefreshCaptured } from '../api';
 import { formatSize } from '../format';
 import { t } from '../i18n';
-import { CheckIcon, CloseIcon, MinimizeIcon, RefreshIcon } from '../components/Icons';
+import { CheckIcon, CloseIcon, MinimizeIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 type Stage = 'confirm' | 'waiting' | 'warning' | 'success' | 'error';
 
@@ -132,7 +133,7 @@ export function RefreshAddressDialog({
       <div className={`popup dialog-fileinfo dialog-refresh stage-${stage}`} role="dialog" aria-label={title}>
         <div className="popup-head">
           <span className="head-ico">
-            {stage === 'success' ? <CheckIcon size={15} /> : <RefreshIcon size={15} />}
+            <BrandIcon />
           </span>
           <span className="popup-title" title={title}>
             {title}

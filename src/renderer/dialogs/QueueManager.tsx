@@ -8,6 +8,7 @@ import { MAIN_QUEUE, SYNC_QUEUE, builtinQueueKey, normalizeQueueName, queuePendi
 import { formatEta, formatSize, formatSpeed } from '../format';
 import { t } from '../i18n';
 import { CloseIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 import { QueueNameDialog } from './QueueNameDialog';
 
 interface QueueManagerProps {
@@ -269,6 +270,9 @@ export function QueueManager({ snapshot, onClose, onNotice, standalone = false }
       aria-label={t('qman.title')}
     >
       <div className="popup-head">
+        <span className="head-ico">
+          <BrandIcon />
+        </span>
         <span className="popup-title">{t('qman.title')}</span>
         <div className="pw-controls">
           <button type="button" className="x-btn" onClick={onClose} aria-label={t('common.close')}>

@@ -6,7 +6,8 @@ import { normalizeGrabber } from '../../core/grabber';
 import { MAIN_QUEUE, builtinQueueKey } from '../../core/queues';
 import { formatSize } from '../format';
 import { t } from '../i18n';
-import { CloseIcon, FolderIcon } from '../components/Icons';
+import { CloseIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface GrabberDialogProps {
   queues: string[];
@@ -142,7 +143,7 @@ export function GrabberDialog({ queues, defaultQueue = MAIN_QUEUE, onClose, onNo
       <div className="popup grabber" role="dialog" aria-modal="true" aria-label={t('grab.title')}>
         <div className="popup-head">
           <span className="head-ico">
-            <FolderIcon size={15} />
+            <BrandIcon />
           </span>
           <span className="popup-title">{t('grab.title')}</span>
           <div className="pw-controls">

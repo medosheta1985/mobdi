@@ -116,16 +116,17 @@ textarea {
   min-width: 0;
 }
 
+/* The app icon itself (the artwork in public/icons), so the title bar shows the
+   same mark as the desktop shortcut and the notification area. */
 .brand-badge {
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  display: grid;
-  place-items: center;
-  color: #03121c;
-  background: linear-gradient(150deg, #7ef9ff, #22d3ee 45%, #4f7cff);
-  box-shadow: 0 0 14px rgba(0, 240, 255, 0.55);
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 0 9px rgba(0, 240, 255, 0.45));
   flex: none;
+  -webkit-user-drag: none;
 }
 
 .brand-name {
@@ -1105,6 +1106,29 @@ textarea {
 .x-btn.tray:hover {
   background: rgba(0, 240, 255, 0.8);
   color: #04121f;
+}
+
+/* The app mark and the notification-area download mark are artwork, not
+   glyphs: keep them crisp inside the circular window controls. */
+.popup-head .head-ico .head-badge {
+  width: 19px;
+  height: 19px;
+  display: block;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+.x-btn.tray .tray-ico {
+  width: 18px;
+  height: 18px;
+  display: block;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.6));
+}
+
+.x-btn.tray:hover .tray-ico {
+  filter: none;
 }
 
 .popup-body {

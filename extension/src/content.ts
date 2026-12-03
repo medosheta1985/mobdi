@@ -1,8 +1,8 @@
 /* In-page Mobdi button: "Download this video" on any page that has one —
  * YouTube, Facebook, TikTok, Instagram, X, Vimeo, … The button hands the page
- * URL to Mobdi, which resolves every quality, the audio and the subtitles and
- * asks where to save. Everything lives in a shadow root so the page's own CSS
- * cannot break it. */
+ * URL to Mobdi, which resolves every quality and the audio, then asks where to
+ * save; the subtitle tracks are chosen in the app's download-info window.
+ * Everything lives in a shadow root so the page's own CSS cannot break it. */
 declare const chrome: any;
 
 document.documentElement.dataset.mobdiContent = '1';
@@ -13,17 +13,13 @@ const L = (ar: string, en: string): string => (arabic ? ar : en);
 const TEXT = {
   button: L('تحميل هذا الفيديو', 'Download this video'),
   heading: L('مبدع · تحميل الفيديو', 'Mobdi · download video'),
-  hint: L('كل الجودات والصوت والترجمة', 'Every quality, the audio and the subtitles'),
+  hint: L('كل الجودات والصوت', 'Every quality and the audio'),
   failed: L('تعذّر الوصول إلى مبدع. شغّل التطبيق ثم أعد المحاولة.', 'Mobdi is not reachable. Start the app and try again.'),
   hide: L('إخفاء', 'Hide'),
   choose: L('اختر الجودة', 'Choose a quality'),
   reading: L('جارٍ قراءة الجودات…', 'Reading the qualities…'),
   noFormats: L('لا توجد جودات على هذه الصفحة', 'No qualities on this page'),
   opened: L('تم فتح مبدع بالجودة المختارة', 'Mobdi opened with the quality you picked'),
-  subtitles: L('الترجمة · حفظ كملف SRT', 'Subtitles · save as SRT'),
-  subsAuto: L('تلقائية', 'auto'),
-  subsWorking: L('جارٍ حفظ الترجمة…', 'Saving the subtitle…'),
-  subsSaved: L('تم حفظ ملف الترجمة في مجلد التنزيلات', 'The subtitle file was saved in your downloads folder'),
 };
 
 const VIDEO_HOSTS =
@@ -116,6 +112,17 @@ let timer: number | null = null;
 let dismissed = false;
 /** Follows the toolbar switch: off means the browser downloads by itself. */
 let extensionOn = true;
+/** The pill itself, measured so it can be kept inside the video frame. */
+let buttonEl: HTMLButtonElement | null = null;
+
+/** The Mobdi app mark, when the browser exposes the bundled artwork. */
+function brandIcon(): string {
+  try {
+    return chrome?.runtime?.getURL ? chrome.runtime.getURL('icons/icon48.png') : '';
+  } catch {
+    return '';
+  }
+}
 
 /** The dropdown under the button: the qualities, like a download manager's. */
 function menu(): HTMLElement {
@@ -232,33 +239,8 @@ function fillMenu(probe: any): void {
       }),
     );
   }
-  // The page's caption tracks live here, in the browser button, so the
-  // subtitle is picked where the download is picked.
-  const subtitles = Array.isArray(probe?.subtitles) ? probe.subtitles : [];
-  const tracks = subtitles.filter((track: any) => track?.code && track.code !== 'live_chat').slice(0, 40);
-  if (tracks.length === 0) return;
-  panel.append(menuLine(TEXT.subtitles, '#8fd8f5'));
-  for (const track of tracks) {
-    const name = `${String(track?.name ?? track.code)}${track?.auto ? ` · ${TEXT.subsAuto}` : ''}`;
-    panel.append(
-      qualityRow(name, '.SRT', String(track?.code ?? ''), () => {
-        void chooseSubtitle(String(track.code));
-      }),
-    );
-  }
 }
 
-/** Saves one caption track as .srt through the desktop app. */
-async function chooseSubtitle(lang: string): Promise<void> {
-  closeMenu();
-  showStatus(TEXT.subsWorking, true);
-  try {
-    await sendToBackground({ type: 'mobdi:video-subs', url: location.href, lang });
-    showStatus(TEXT.subsSaved, true);
-  } catch {
-    showStatus(TEXT.failed, false);
-  }
-}
 
 /** Hands the chosen quality to Mobdi, which opens its dialog already on it. */
 async function chooseQuality(formatId: string): Promise<void> {
@@ -308,23 +290,39 @@ function ensureButton(): void {
 
   const button = document.createElement('button');
   button.type = 'button';
+  buttonEl = button;
   button.style.cssText = [
     'all: unset',
     'cursor: pointer',
     'display: inline-flex',
     'align-items: center',
     'gap: 8px',
-    'padding: 10px 16px',
+    'padding: 8px 14px',
     'border-radius: 999px',
     'color: #eaf6ff',
     'font-size: 13px',
     'font-weight: 600',
-    'background: linear-gradient(135deg, rgba(0, 229, 255, 0.92), rgba(123, 92, 255, 0.92))',
-    'box-shadow: 0 10px 30px rgba(0, 229, 255, 0.28), 0 0 0 1px rgba(255,255,255,0.16) inset',
+    'background: rgba(6, 12, 28, 0.88)',
+    'border: 1px solid rgba(0, 229, 255, 0.45)',
+    'box-shadow: 0 10px 30px rgba(0, 229, 255, 0.22), 0 0 0 1px rgba(0, 229, 255, 0.12) inset',
     'backdrop-filter: blur(6px)',
     'transition: transform .15s ease, box-shadow .15s ease',
   ].join(';');
-  button.textContent = `⬇ ${TEXT.button}`;
+  // The button wears the app's own mark instead of a generic arrow.
+  const markSrc = brandIcon();
+  if (markSrc) {
+    const mark = document.createElement('img');
+    mark.src = markSrc;
+    mark.alt = '';
+    mark.draggable = false;
+    mark.style.cssText =
+      'width: 20px; height: 20px; display: block; object-fit: contain; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.55));';
+    mark.addEventListener('error', () => mark.remove());
+    button.append(mark);
+  }
+  const label = document.createElement('span');
+  label.textContent = TEXT.button;
+  button.append(label);
   button.title = `${TEXT.heading} — ${TEXT.hint}`;
   button.addEventListener('mouseenter', () => {
     button.style.transform = 'translateY(-1px)';
@@ -411,18 +409,48 @@ function playerRect(): DOMRect | null {
   return player ? player.getBoundingClientRect() : null;
 }
 
-/** Keeps the button anchored to the player's top-right corner (or the page
- * corner when there is no player to sit in). */
+/**
+ * Keeps the button inside the player's rectangle: pinned to its top-right
+ * corner, then clamped to the frame's edges and to the part of it that is on
+ * screen, so it never spills over the page's own header or outside the video.
+ * With no player to sit in it falls back to the page's top-right corner.
+ */
 function positionButton(): void {
-  if (!hostEl) return;
+  if (!hostEl || !buttonEl) return;
   const rect = playerRect();
   if (!rect) {
+    // A page that does have a player but has scrolled it away gets no button at
+    // all: anchoring it to the page corner would put it outside the video.
+    if (document.querySelector('video, iframe[src]')) {
+      hostEl.style.visibility = 'hidden';
+      return;
+    }
+    hostEl.style.visibility = 'visible';
     hostEl.style.top = '10px';
     hostEl.style.insetInlineEnd = '14px';
     return;
   }
-  hostEl.style.top = `${Math.round(Math.max(8, rect.top + 12))}px`;
-  hostEl.style.insetInlineEnd = `${Math.round(Math.max(8, window.innerWidth - rect.right + 12))}px`;
+  const pad = 10;
+  const width = buttonEl.offsetWidth || 180;
+  const height = buttonEl.offsetHeight || 38;
+  // Only the on-screen part of the frame can hold the button.
+  const left = Math.max(rect.left, 0);
+  const top = Math.max(rect.top, 0);
+  const right = Math.min(rect.right, window.innerWidth);
+  const bottom = Math.min(rect.bottom, window.innerHeight);
+  if (right - left < width + pad * 2 || bottom - top < height + pad * 2) {
+    // The player is scrolled away or too small: stay hidden instead of spilling.
+    hostEl.style.visibility = 'hidden';
+    return;
+  }
+  hostEl.style.visibility = 'visible';
+  const topEdge = Math.min(top + pad, bottom - height - pad);
+  // Both edges of the pill stay inside the frame, not only its corner.
+  const rightEdge = Math.max(left + pad + width, right - pad);
+  hostEl.style.top = `${Math.round(topEdge)}px`;
+  hostEl.style.insetInlineEnd = `${Math.round(window.innerWidth - rightEdge)}px`;
+  // The quality list unfolds inside the frame as well, never past its bottom.
+  if (menuEl) menuEl.style.maxHeight = `${Math.max(140, Math.round(bottom - topEdge - height - 24))}px`;
 }
 
 function refresh(): void {

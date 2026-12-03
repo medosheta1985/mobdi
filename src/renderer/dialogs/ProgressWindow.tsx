@@ -8,7 +8,7 @@ import { normalizeCompletion } from '../../core/scheduler';
 import type { CompletionOptions } from '../../core/types';
 import { t } from '../i18n';
 import { RefreshAddressDialog } from './RefreshAddressDialog';
-import { CloseIcon, CopyIcon, DownloadIcon, LinkIcon, MinimizeIcon, SparkIcon, TargetIcon, TrayIcon } from '../components/Icons';
+import { CloseIcon, CopyIcon, LinkIcon, MinimizeIcon, SparkIcon, TargetIcon } from '../components/Icons';
 
 interface ProgressWindowProps {
   job: DownloadJob;
@@ -114,7 +114,7 @@ export function ProgressWindow({ job, onClose, standalone = false, maxConnection
       >
         <div className="popup-head">
           <span className="head-ico">
-            <DownloadIcon size={15} />
+            <img className="head-badge" src="./icons/mobdi-64.png" alt="" draggable={false} />
           </span>
           <span className="pw-title">
             <span className="name" title={job.filename}>
@@ -125,21 +125,21 @@ export function ProgressWindow({ job, onClose, standalone = false, maxConnection
           <div className="pw-controls">
             <button
               type="button"
+              className="x-btn tray"
+              onClick={minimizeToTray}
+              aria-label={t('progress.toTray')}
+              title={t('progress.toTray')}
+            >
+              <img className="tray-ico" src="./icons/tray-download-anim-0.png" alt="" draggable={false} />
+            </button>
+            <button
+              type="button"
               className="x-btn"
               onClick={minimizeWindow}
               aria-label={t('progress.minimize')}
               title={t('progress.minimize')}
             >
               <MinimizeIcon size={12} />
-            </button>
-            <button
-              type="button"
-              className="x-btn tray"
-              onClick={minimizeToTray}
-              aria-label={t('progress.toTray')}
-              title={t('progress.toTray')}
-            >
-              <TrayIcon size={13} />
             </button>
             <button type="button" className="x-btn" onClick={onClose} aria-label={t('common.close')}>
               <CloseIcon size={12} />

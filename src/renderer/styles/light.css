@@ -67,7 +67,7 @@
 }
 
 [data-theme='light'] .brand-badge {
-  box-shadow: 0 0 12px rgba(2, 132, 199, 0.35);
+  filter: drop-shadow(0 0 7px rgba(2, 132, 199, 0.35));
 }
 
 [data-theme='light'] .win-btn:hover {

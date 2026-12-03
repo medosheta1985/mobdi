@@ -4,6 +4,7 @@ import { api, closeWindow, subscribe } from './api';
 import type { DownloadJob, EngineSnapshot } from './api';
 import { useDialogWindowFit } from './dialogFit';
 import { RefreshAddressDialog } from './dialogs/RefreshAddressDialog';
+import { BrandIcon } from './components/BrandIcon';
 import { setLanguage, t, type Lang } from './i18n';
 
 /**
@@ -74,6 +75,9 @@ export function RefreshApp({ jobId }: { jobId: string }) {
         {error ? (
           <div className="popup dialog-fileinfo dialog-refresh" role="dialog" aria-label={t('refresh.title')}>
             <div className="popup-head">
+              <span className="head-ico">
+                <BrandIcon />
+              </span>
               <span className="popup-title">{t('refresh.title')}</span>
             </div>
             <div className="popup-body">

@@ -368,9 +368,7 @@ export function PlaylistApp() {
     <div className={`pl-app pl-theme-${theme}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <header className="pl-titlebar">
         <div className="pl-drag">
-          <span className="pl-logo" aria-hidden="true">
-            ▶
-          </span>
+          <img className="pl-logo" src="./icons/mobdi-64.png" alt="" aria-hidden="true" draggable={false} />
           <strong>{t.windowTitle}</strong>
           {session ? <span className="pl-title-hint">{session.title}</span> : null}
         </div>

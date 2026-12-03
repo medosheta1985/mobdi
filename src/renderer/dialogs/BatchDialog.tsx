@@ -4,7 +4,8 @@ import { api } from '../api';
 import { expandBatch } from '../../core/batch';
 import { MAIN_QUEUE, builtinQueueKey } from '../../core/queues';
 import { t } from '../i18n';
-import { CloseIcon, DownloadIcon } from '../components/Icons';
+import { CloseIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface BatchDialogProps {
   queues: string[];
@@ -58,7 +59,7 @@ export function BatchDialog({ queues, defaultQueue = MAIN_QUEUE, onClose, onNoti
       <div className="popup batch" role="dialog" aria-modal="true" aria-label={t('batch.title')}>
         <div className="popup-head">
           <span className="head-ico">
-            <DownloadIcon size={15} />
+            <BrandIcon />
           </span>
           <span className="popup-title">{t('batch.title')}</span>
           <div className="pw-controls">

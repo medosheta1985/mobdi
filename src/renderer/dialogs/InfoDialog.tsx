@@ -1,5 +1,6 @@
 import { t } from '../i18n';
-import { CloseIcon, DownloadIcon, GearIcon, CheckIcon } from '../components/Icons';
+import { CloseIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 export type InfoKind = 'help' | 'about' | 'registration';
 
@@ -12,13 +13,14 @@ interface InfoDialogProps {
 
 export function InfoDialog({ kind, version, bridge, onClose }: InfoDialogProps) {
   const title = t(`info.${kind === 'help' ? 'helpTitle' : kind === 'about' ? 'aboutTitle' : 'registrationTitle'}`);
-  const icon = kind === 'about' ? <DownloadIcon size={15} /> : kind === 'help' ? <GearIcon size={15} /> : <CheckIcon size={15} />;
 
   return (
     <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="popup" role="dialog" aria-modal="true" aria-label={title} style={{ width: 'min(560px, 100%)' }}>
         <div className="popup-head">
-          <span className="head-ico">{icon}</span>
+          <span className="head-ico">
+            <BrandIcon />
+          </span>
           <span className="popup-title">{title}</span>
           <button type="button" className="x-btn" onClick={onClose} aria-label={t('common.close')}>
             <CloseIcon size={12} />

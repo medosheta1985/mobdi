@@ -4,7 +4,8 @@ import { api, copyText } from '../api';
 import type { DownloadJob } from '../api';
 import { formatDate, formatSize } from '../format';
 import { t, getLanguage } from '../i18n';
-import { CloseIcon, CopyIcon, FileIcon, FolderIcon, GearIcon } from '../components/Icons';
+import { CloseIcon, CopyIcon, FileIcon, FolderIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface PropertiesDialogProps {
   job: DownloadJob;
@@ -51,7 +52,7 @@ export function PropertiesDialog({ job, onClose }: PropertiesDialogProps) {
       <div className="popup dialog-properties" role="dialog" aria-modal="true" aria-label={t('props.title')}>
         <div className="popup-head">
           <span className="head-ico">
-            <GearIcon size={15} />
+            <BrandIcon />
           </span>
           <span className="popup-title">{t('props.title')}</span>
           <button type="button" className="x-btn" onClick={onClose} aria-label={t('common.close')}>

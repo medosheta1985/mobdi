@@ -4,7 +4,8 @@ import { MAIN_QUEUE, SYNC_QUEUE } from '../../core/queues';
 import { api } from '../api';
 import type { DownloadJob } from '../api';
 import { t } from '../i18n';
-import { CloseIcon, FolderIcon } from '../components/Icons';
+import { CloseIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface QueueAssignDialogProps {
   job: DownloadJob;
@@ -33,7 +34,7 @@ export function QueueAssignDialog({ job, queues, onAddQueue, onClose, onNotice }
       <div className="popup" role="dialog" aria-modal="true" aria-label={t('queue.title')} style={{ width: 'min(430px, 100%)' }}>
         <div className="popup-head">
           <span className="head-ico">
-            <FolderIcon size={15} />
+            <BrandIcon />
           </span>
           <span className="popup-title">{t('queue.title')}</span>
           <button type="button" className="x-btn" onClick={onClose} aria-label={t('common.close')}>

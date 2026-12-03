@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { DuplicateChoice } from '../../core/duplicates';
 import type { DuplicateCheck } from '../api';
 import { t } from '../i18n';
-import { CloseIcon, DownloadIcon, LinkIcon } from '../components/Icons';
+import { CloseIcon, LinkIcon } from '../components/Icons';
+import { BrandIcon } from '../components/BrandIcon';
 
 interface DuplicateDialogProps {
   conflict: DuplicateCheck;
@@ -42,7 +43,7 @@ export function DuplicateDialog({
     <div className="popup dialog-fileinfo dialog-duplicate" role="dialog" aria-modal="true" aria-label={t('duplicate.title')}>
       <div className="popup-head">
         <span className="head-ico">
-          <DownloadIcon size={15} />
+          <BrandIcon />
         </span>
         <span className="popup-title">
           {t('duplicate.title')}

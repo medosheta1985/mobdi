@@ -50,10 +50,17 @@
 
 .tr-logo,
 .pl-logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  box-shadow: 0 0 14px -4px rgba(0, 240, 255, 0.7);
+  width: 22px;
+  height: 22px;
+  display: block;
+  object-fit: contain;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  font-size: 0;
+  filter: drop-shadow(0 0 9px rgba(0, 240, 255, 0.45));
+  -webkit-user-drag: none;
 }
 
 /* ---------------------------------------------------------------- buttons */

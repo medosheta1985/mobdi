@@ -98,3 +98,47 @@ body,
   overflow: hidden;
 }
 
+/* ============================================================
+   One shared surface for every window and dialog
+   ------------------------------------------------------------
+   The main window, the torrent/playlist windows, the standalone
+   progress / complete / countdown / options / queues windows and every
+   in-window popup, menu and context menu now paint the same background:
+   one palette and one glow, so no window looks darker or bluer than another.
+   ============================================================ */
+
+:root {
+  --window-surface:
+    radial-gradient(1200px 680px at 8% -12%, rgba(96, 140, 255, 0.42), transparent 60%),
+    radial-gradient(1000px 620px at 96% 0%, rgba(186, 108, 255, 0.34), transparent 62%),
+    radial-gradient(1000px 700px at 50% 122%, rgba(0, 220, 255, 0.22), transparent 60%),
+    linear-gradient(180deg, #0a1130 0%, #050813 58%, #03040a 100%);
+}
+
+[data-theme='light'] {
+  --window-surface:
+    radial-gradient(1100px 620px at 10% -10%, rgba(126, 190, 255, 0.55), transparent 62%),
+    radial-gradient(900px 560px at 94% 2%, rgba(186, 168, 255, 0.42), transparent 64%),
+    radial-gradient(900px 620px at 50% 120%, rgba(150, 232, 255, 0.5), transparent 62%),
+    linear-gradient(180deg, #fafdff 0%, #edf3fb 58%, #e5edf8 100%);
+}
+
+.app,
+[data-theme='dark'] .app,
+[data-theme='light'] .app,
+.tr-app,
+.pl-app,
+.popup,
+[data-theme='dark'] .popup,
+[data-theme='light'] .popup,
+.menu-pop,
+[data-theme='dark'] .menu-pop,
+[data-theme='light'] .menu-pop,
+.ctx,
+[data-theme='dark'] .ctx,
+[data-theme='light'] .ctx,
+body.window-dialog.dialog-float .popup.dialog-fileinfo,
+[data-theme='light'] body.window-dialog.dialog-float .popup.dialog-fileinfo {
+  background: var(--window-surface);
+}
+
