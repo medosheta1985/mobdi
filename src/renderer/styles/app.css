@@ -2390,16 +2390,16 @@ body.window-dialog .popup-body {
    window itself is transparent, so only the rounded panel with its cyan rim and
    glow shows and nothing at all sits behind it. */
 body.window-dialog.dialog-float {
-  /* Opaque window and opaque page: no transparent gap or corners can show. */
-  background: var(--bg-0);
-  --dialog-float-gap: 0px;
+  /* The dialog is a floating glass card: the window around it is transparent. */
+  background: transparent;
+  --dialog-float-gap: 22px;
 }
 
 body.window-dialog.dialog-float .dialog-app {
   display: grid;
   place-items: center;
   padding: var(--dialog-float-gap, 0);
-  background: var(--bg-0);
+  background: none;
 }
 
 /* The modal host only wraps the panel here: let the card centre in the frame. */
@@ -2410,16 +2410,18 @@ body.window-dialog.dialog-float .overlay {
 
 body.window-dialog.dialog-float .dialog-fileinfo {
   width: 100%;
-  max-width: none;
+  max-width: 620px;
   height: auto;
   max-height: 100%;
-  border-radius: 0;
-  border: 1px solid var(--line-strong);
-  /* An opaque page fills the whole window: there is nothing transparent to see
-     around the card, not even at the four corners. */
-  background-color: var(--bg-0);
-  backdrop-filter: none;
-  box-shadow: none;
+  border-radius: 26px;
+  border: 0;
+  background: rgba(11, 18, 34, 0.76);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 0 40px rgba(34, 211, 238, 0.22),
+    0 0 80px rgba(168, 85, 247, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
   animation: pop-in 0.16s ease-out;
 }
 

@@ -1748,11 +1748,6 @@ function armDialogReveal(window: BrowserWindow): void {
 }
 
 /** Opens (or raises) the standalone Download File Info window for one link. */
-/** The opaque window colour behind the floating download dialogs. */
-function dialogWindowBackground(): string {
-  return engine?.getSettings().theme === 'light' ? '#eef4fc' : '#05070f';
-}
-
 function openFileInfoWindow(request: {
   url: string;
   filename?: string;
@@ -1769,19 +1764,19 @@ function openFileInfoWindow(request: {
     return existing;
   }
 
-  // An opaque window that is exactly the card: no transparent rim or rounded
-  // corners for the desktop to show through — only the dialog is visible.
+  // Phase 1 of the new global theme: a transparent frameless window whose
+  // rounded glass card carries a cyan→purple gradient border and glow.
   const window = new BrowserWindow({
-    width: 624,
-    height: 604,
+    width: 664,
+    height: 660,
     minWidth: 564,
     minHeight: 180,
     frame: false,
     resizable: false,
     maximizable: false,
-    transparent: false,
+    transparent: true,
     hasShadow: false,
-    backgroundColor: dialogWindowBackground(),
+    backgroundColor: '#00000000',
     show: false,
     skipTaskbar: false,
     title: 'معلومات ملف التحميل — مبدع | Mobdi',
@@ -1866,19 +1861,18 @@ function openRefreshWindow(jobId: string): BrowserWindow {
   }
 
   const job = engine?.getJob(jobId);
-  // The window is the 640px panel plus 22px of transparent breathing room on
-  // each side, so the card floats alone with nothing behind it.
+  // Phase 1: the refresh dialog floats as the same transparent glass card.
   const window = new BrowserWindow({
-    width: 684,
-    height: 460,
+    width: 664,
+    height: 560,
     minWidth: 544,
     minHeight: 200,
     frame: false,
     resizable: false,
     maximizable: false,
-    transparent: false,
+    transparent: true,
     hasShadow: false,
-    backgroundColor: dialogWindowBackground(),
+    backgroundColor: '#00000000',
     show: false,
     skipTaskbar: false,
     title: job ? `تحديث عنوان التحميل — ${job.filename}` : 'تحديث عنوان التحميل — مبدع | Mobdi',
