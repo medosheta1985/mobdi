@@ -1,0 +1,82 @@
+/* ============================================================
+   Global theme layer — rounded glass, neon accents and pill controls
+   applied on top of every window, modal, menu and control.
+   ============================================================ */
+
+:root {
+  --radius-window: 26px;
+  --radius-panel: 18px;
+  --radius-pill: 9999px;
+  --glass-modal: rgba(10, 17, 32, 0.9);
+  --neon-cyan: #22d3ee;
+  --neon-purple: #a855f7;
+  --neon-coral: #f43f5e;
+}
+
+/* Every modal / popup card shares the same rounded glass frame. */
+.popup {
+  border-radius: var(--radius-window);
+  background: var(--glass-modal);
+  border: 1px solid rgba(34, 211, 238, 0.32);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(34, 211, 238, 0.16),
+    0 0 46px rgba(168, 85, 247, 0.12);
+}
+
+.popup-head {
+  border-radius: var(--radius-window) var(--radius-window) 0 0;
+}
+
+.menu-pop,
+.ctx {
+  border-radius: var(--radius-panel);
+}
+
+/* Pill buttons and inputs everywhere. */
+.btn,
+.tr-btn,
+.pl-btn {
+  border-radius: var(--radius-pill);
+}
+
+.input,
+select.input {
+  border-radius: var(--radius-pill);
+}
+
+.btn.icon,
+.tr-btn.icon,
+.pl-icon-btn {
+  border-radius: 50%;
+}
+
+/* Circular, glow-bordered minimize / close controls. */
+.win-btn,
+.tr-win,
+.pl-win {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.x-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+/* Dim and blur whatever sits behind an in-window modal. */
+.overlay {
+  background: rgba(3, 7, 18, 0.58);
+  backdrop-filter: blur(6px);
+}
+
+[data-theme='light'] .popup {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(2, 132, 199, 0.28);
+}
+
+[data-theme='light'] .overlay {
+  background: rgba(15, 23, 42, 0.32);
+}
