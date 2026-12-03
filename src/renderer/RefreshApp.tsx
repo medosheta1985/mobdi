@@ -70,7 +70,7 @@ export function RefreshApp({ jobId }: { jobId: string }) {
 
   if (!job) {
     return (
-      <div className="app dialog-app">
+      <div className="app dialog-app dialog-refresh-app">
         {error ? (
           <div className="popup dialog-fileinfo dialog-refresh" role="dialog" aria-label={t('refresh.title')}>
             <div className="popup-head">
@@ -99,7 +99,7 @@ export function RefreshApp({ jobId }: { jobId: string }) {
   }
 
   return (
-    <div className="app dialog-app">
+    <div className="app dialog-app dialog-refresh-app">
       <RefreshAddressDialog job={job} onClose={closeWindow} />
     </div>
   );
