@@ -80,3 +80,21 @@ select.input {
 [data-theme='light'] .overlay {
   background: rgba(15, 23, 42, 0.32);
 }
+
+/* Transparent window shell: only the rounded app surface is painted. */
+html,
+body,
+#root {
+  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.app,
+.tr-app,
+.pl-app {
+  border-radius: 26px;
+  overflow: hidden;
+}
+
