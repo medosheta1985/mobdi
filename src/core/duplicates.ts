@@ -105,29 +105,20 @@ export function findDuplicateJob(
   jobs: DownloadJob[],
   target: { url?: string; dir: string; filename: string },
 ): DuplicateMatch | null {
-  const urlKey = target.url ? normalizeUrlKey(target.url) : '';
-  const dirKey = normalizePathKey(target.dir);
   const nameKey = String(target.filename ?? '').toLowerCase();
-  const pathKey = `${dirKey}/${nameKey}`;
-  if (!urlKey && !nameKey) return null;
+  if (!nameKey) return null;
 
-  const byUrl = (job: DownloadJob): boolean => urlKey !== '' && normalizeUrlKey(job.url) === urlKey;
-  const byPath = (job: DownloadJob): boolean => {
-    if (normalizePathKey(job.savePath) === pathKey) return true;
-    if (normalizePathKey(job.dir) !== dirKey) return false;
-    return String(job.filename ?? '').toLowerCase() === nameKey;
-  };
+  // Duplicate means exactly the same file name. A changed name — even by one
+  // character — is a different file. The link and folder are deliberately not
+  // compared: the same name anywhere counts, a renamed file never does.
+  const byPath = (job: DownloadJob): boolean => String(job.filename ?? '').toLowerCase() === nameKey;
 
   let active: DownloadJob | undefined;
   let completed: DownloadJob | undefined;
   let recorded: DownloadJob | undefined;
-  let urlMatched = false;
 
   for (const job of jobs) {
-    const urlHit = byUrl(job);
-    const pathHit = !urlHit && byPath(job);
-    if (!urlHit && !pathHit) continue;
-    if (urlHit) urlMatched = true;
+    if (!byPath(job)) continue;
     if (isLiveStatus(job.status)) {
       if (!active) active = job;
     } else if (job.status === 'completed') {
@@ -138,7 +129,7 @@ export function findDuplicateJob(
   }
 
   if (!active && !completed && !recorded) return null;
-  return { active, completed, recorded, match: urlMatched ? 'url' : 'path' };
+  return { active, completed, recorded, match: 'path' };
 }
 
 /**

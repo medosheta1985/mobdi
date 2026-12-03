@@ -61,7 +61,7 @@ describe('duplicate link identity', () => {
     expect(sameTargetPath('C:\\Downloads\\file.zip', 'C:\\Downloads\\file (1).zip')).toBe(false);
   });
 
-  it('matches a live download by URL and a recorded file by name/path', () => {
+  it('matches a live download only when the file name and folder are identical', () => {
     const jobs = [
       makeJob({ id: 'live', status: 'downloading', url: 'https://cdn.example.com/f.zip?token=1' }),
       makeJob({
@@ -73,9 +73,13 @@ describe('duplicate link identity', () => {
       }),
     ];
 
-    const byUrl = findDuplicateJob(jobs, { url: 'https://cdn.example.com/f.zip?token=999', dir: '/downloads', filename: 'x.zip' });
-    expect(byUrl?.active?.id).toBe('live');
-    expect(byUrl?.match).toBe('url');
+    // Same name and folder: a duplicate even with a different/renamed link.
+    const sameName = findDuplicateJob(jobs, { url: 'https://cdn.example.com/f.zip?token=999', dir: '/downloads', filename: 'file.zip' });
+    expect(sameName?.active?.id).toBe('live');
+    expect(sameName?.match).toBe('path');
+
+    // A single changed character in the name is a new file, not a duplicate.
+    expect(findDuplicateJob(jobs, { url: 'https://cdn.example.com/f.zip?token=999', dir: '/downloads', filename: 'x.zip' })).toBeNull();
 
     // A different mirror URL producing the same file name in the same folder.
     const byPath = findDuplicateJob(jobs, { url: 'https://third.example.com/any.zip', dir: '/Downloads', filename: 'FILM.zip' });
@@ -310,7 +314,7 @@ describe('engine duplicate check', () => {
       });
       const byUrl = await engine.checkDuplicate({ url: 'https://cdn.example.com/file.zip?token=2', dir: temp });
       expect(byUrl.active?.id).toBe(live.id);
-      expect(byUrl.match).toBe('url');
+      expect(byUrl.match).toBe('path');
 
       const paused = await engine.add({
         url: 'https://mirror-one.example/a.zip',
