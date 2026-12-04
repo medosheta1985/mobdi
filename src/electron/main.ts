@@ -1668,25 +1668,43 @@ async function boot(): Promise<void> {
   // Every active download window, and the main window when no separate progress
   // window is open, mirrors its transfer on the Windows taskbar.
   const taskbarPushed = new Map<string, number>();
+  const taskbarIconKey = new Map<string, string>();
   const baseTaskbarIcon = nativeImage.createFromPath(path.join(iconsDir, 'mobdi-256.png'));
+  const baseTrayIcon = nativeImage.createFromPath(path.join(iconsDir, 'tray.ico'));
   const tintedIcons = new Map<string, Electron.NativeImage>();
 
-  /** The base icon with a translucent colour wash over the whole artwork. */
+  /**
+   * The base icon with a bottom-to-top translucent fill clipped to its own
+   * silhouette. The fill level rises with the ratio; a bright line marks the
+   * rising edge so the direction is obvious even at small taskbar sizes.
+   */
   const tintedTaskbarIcon = (ratio: number, mode: 'normal' | 'paused' | 'error'): Electron.NativeImage => {
-    const bucket = Math.max(0, Math.min(10, Math.round(ratio * 10)));
+    const safeRatio = Math.min(1, Math.max(0, ratio));
+    const bucket = Math.round(safeRatio * 50);
     const key = `${mode}:${bucket}`;
     const cached = tintedIcons.get(key);
     if (cached) return cached;
-    const colour = mode === 'error' ? [244, 63, 94] : mode === 'paused' ? [245, 158, 11] : [59, 130, 246];
-    const alpha = mode === 'normal' ? 0.28 + ratio * 0.38 : 0.5;
-    const bitmap = Buffer.from(baseTaskbarIcon.toBitmap());
-    for (let i = 0; i < bitmap.length; i += 4) {
-      if (bitmap[i + 3] === 0) continue;
-      bitmap[i] = Math.round(bitmap[i] * (1 - alpha) + colour[2] * alpha);
-      bitmap[i + 1] = Math.round(bitmap[i + 1] * (1 - alpha) + colour[1] * alpha);
-      bitmap[i + 2] = Math.round(bitmap[i + 2] * (1 - alpha) + colour[0] * alpha);
-    }
+    const colour = mode === 'error' ? [244, 63, 94] : mode === 'paused' ? [234, 179, 8] : [34, 211, 238];
     const size = baseTaskbarIcon.getSize();
+    const bitmap = Buffer.from(baseTaskbarIcon.toBitmap());
+    const fillHeight = Math.round(size.height * safeRatio);
+    const fillY = size.height - fillHeight;
+    for (let y = 0; y < size.height; y += 1) {
+      if (y < fillY) continue;
+      const depth = y - fillY;
+      const topEdge = depth < 2;
+      // Clearer at the rising edge, lighter near the bottom.
+      const fillAlpha = topEdge ? 0.8 : 0.55 + 0.18 * (1 - depth / Math.max(1, fillHeight));
+      const bright = topEdge ? [255, 255, 255] : colour;
+      for (let x = 0; x < size.width; x += 1) {
+        const index = (y * size.width + x) * 4;
+        if (bitmap[index + 3] === 0) continue;
+        bitmap[index] = Math.round(bitmap[index] * (1 - fillAlpha) + bright[2] * fillAlpha);
+        bitmap[index + 1] = Math.round(bitmap[index + 1] * (1 - fillAlpha) + bright[1] * fillAlpha);
+        bitmap[index + 2] = Math.round(bitmap[index + 2] * (1 - fillAlpha) + bright[0] * fillAlpha);
+      }
+    }
+    if (tintedIcons.size > 120) tintedIcons.clear();
     const image = nativeImage.createFromBitmap(bitmap, { width: size.width, height: size.height });
     tintedIcons.set(key, image);
     return image;
@@ -1703,18 +1721,30 @@ async function boot(): Promise<void> {
     if (mode !== 'none' && now - (taskbarPushed.get(key) ?? 0) < 150) return;
     taskbarPushed.set(key, now);
     try {
-      // No Windows bar: the whole taskbar icon is washed with a translucent
-      // colour instead, leaving the underlying artwork visible.
+      // No Windows bar: the fill is drawn into the icons themselves.
       win.setProgressBar(-1);
       if (mode === 'none') {
-        if (!baseTaskbarIcon.isEmpty()) win.setIcon(baseTaskbarIcon);
+        if (!baseTaskbarIcon.isEmpty()) {
+          win.setIcon(baseTaskbarIcon);
+          win.setOverlayIcon(null, '');
+        }
+        if (key === 'main' && tray && !tray.isDestroyed() && !baseTrayIcon.isEmpty()) tray.setImage(baseTrayIcon);
+        taskbarIconKey.delete(key);
         return;
       }
-      const image =
-        mode === 'indeterminate'
-          ? tintedTaskbarIcon(0.5, 'normal')
-          : tintedTaskbarIcon(Math.min(1, Math.max(0, progress)), mode);
+      const ratio = mode === 'indeterminate' ? 0.5 : Math.min(1, Math.max(0, progress));
+      const bucket = Math.round(ratio * 50);
+      const iconKey = `${mode}:${bucket}`;
+      if (taskbarIconKey.get(key) === iconKey) return;
+      taskbarIconKey.set(key, iconKey);
+      const image = tintedTaskbarIcon(ratio, mode === 'indeterminate' ? 'normal' : mode);
+      const description = `Mobdi — ${Math.round(ratio * 100)}%${mode === 'paused' ? ' (paused)' : mode === 'error' ? ' (error)' : ''}`;
+      // The full wash is for an unpinned live button; the overlay covers pinned
+      // buttons, where Windows keeps the shortcut artwork. The main tray shows
+      // the same fill at full size.
       win.setIcon(image);
+      win.setOverlayIcon(image, description);
+      if (key === 'main' && tray && !tray.isDestroyed()) tray.setImage(image);
     } catch {
       /* the window went away between the check and the call */
     }
