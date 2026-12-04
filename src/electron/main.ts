@@ -1668,6 +1668,30 @@ async function boot(): Promise<void> {
   // Every active download window, and the main window when no separate progress
   // window is open, mirrors its transfer on the Windows taskbar.
   const taskbarPushed = new Map<string, number>();
+  const baseTaskbarIcon = nativeImage.createFromPath(path.join(iconsDir, 'mobdi-256.png'));
+  const tintedIcons = new Map<string, Electron.NativeImage>();
+
+  /** The base icon with a translucent colour wash over the whole artwork. */
+  const tintedTaskbarIcon = (ratio: number, mode: 'normal' | 'paused' | 'error'): Electron.NativeImage => {
+    const bucket = Math.max(0, Math.min(10, Math.round(ratio * 10)));
+    const key = `${mode}:${bucket}`;
+    const cached = tintedIcons.get(key);
+    if (cached) return cached;
+    const colour = mode === 'error' ? [244, 63, 94] : mode === 'paused' ? [245, 158, 11] : [59, 130, 246];
+    const alpha = mode === 'normal' ? 0.14 + ratio * 0.5 : 0.48;
+    const bitmap = Buffer.from(baseTaskbarIcon.toBitmap());
+    for (let i = 0; i < bitmap.length; i += 4) {
+      if (bitmap[i + 3] === 0) continue;
+      bitmap[i] = Math.round(bitmap[i] * (1 - alpha) + colour[2] * alpha);
+      bitmap[i + 1] = Math.round(bitmap[i + 1] * (1 - alpha) + colour[1] * alpha);
+      bitmap[i + 2] = Math.round(bitmap[i + 2] * (1 - alpha) + colour[0] * alpha);
+    }
+    const size = baseTaskbarIcon.getSize();
+    const image = nativeImage.createFromBitmap(bitmap, { width: size.width, height: size.height });
+    tintedIcons.set(key, image);
+    return image;
+  };
+
   const pushTaskbar = (
     key: string,
     win: BrowserWindow | null | undefined,
@@ -1679,8 +1703,18 @@ async function boot(): Promise<void> {
     if (mode !== 'none' && now - (taskbarPushed.get(key) ?? 0) < 150) return;
     taskbarPushed.set(key, now);
     try {
-      if (mode === 'none') win.setProgressBar(-1);
-      else win.setProgressBar(progress, { mode });
+      // No Windows bar: the whole taskbar icon is washed with a translucent
+      // colour instead, leaving the underlying artwork visible.
+      win.setProgressBar(-1);
+      if (mode === 'none') {
+        if (!baseTaskbarIcon.isEmpty()) win.setIcon(baseTaskbarIcon);
+        return;
+      }
+      if (mode === 'indeterminate') {
+        win.setIcon(tintedTaskbarIcon(0.5, 'normal'));
+        return;
+      }
+      win.setIcon(tintedTaskbarIcon(Math.min(1, Math.max(0, progress)), mode));
     } catch {
       /* the window went away between the check and the call */
     }
