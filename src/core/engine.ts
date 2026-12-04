@@ -965,9 +965,10 @@ export class DownloadEngine extends EventEmitter {
     const stopping = this.completion.get(id);
     if (stopping) await stopping;
     if (this.runtimes.has(id) || this.starting.has(id)) return;
-    // Hard slot limit: nothing starts beside the active downloads, whichever
-    // path asked for it. The item waits in its queue and starts on a free slot.
-    if (!this.hasFreeSlot(job)) {
+    // Manual downloads never wait behind a queue or a concurrency limit: the
+    // user asked for this file now. Only the queue runner honours the global
+    // and per-queue slot limits.
+    if (origin === 'queue' && !this.hasFreeSlot(job)) {
       this.manualQueued.add(id);
       job.status = 'queued';
       job.error = undefined;
