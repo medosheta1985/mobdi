@@ -1708,17 +1708,13 @@ async function boot(): Promise<void> {
       win.setProgressBar(-1);
       if (mode === 'none') {
         if (!baseTaskbarIcon.isEmpty()) win.setIcon(baseTaskbarIcon);
-        win.setOverlayIcon(null, '');
         return;
       }
       const image =
         mode === 'indeterminate'
           ? tintedTaskbarIcon(0.5, 'normal')
           : tintedTaskbarIcon(Math.min(1, Math.max(0, progress)), mode);
-      // Windows pins use the shortcut icon, so a window-icon change is not
-      // always visible there; the overlay badge always is.
       win.setIcon(image);
-      win.setOverlayIcon(image, `Mobdi — ${mode}`);
     } catch {
       /* the window went away between the check and the call */
     }
