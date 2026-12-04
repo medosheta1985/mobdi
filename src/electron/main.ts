@@ -1664,6 +1664,109 @@ async function boot(): Promise<void> {
     }
   });
 
+  // ---------------------------------------------------------- taskbar progress
+  // Every active download window, and the main window when no separate progress
+  // window is open, mirrors its transfer on the Windows taskbar.
+  const taskbarPushed = new Map<string, number>();
+  const baseTaskbarIcon = nativeImage.createFromPath(path.join(iconsDir, 'mobdi-256.png'));
+  const baseTrayIcon = nativeImage.createFromPath(path.join(iconsDir, 'tray.ico'));
+  const tintedIcons = new Map<string, Electron.NativeImage>();
+
+  /** The base icon with a translucent colour wash over the whole artwork. */
+  const tintedTaskbarIcon = (ratio: number, mode: 'normal' | 'paused' | 'error'): Electron.NativeImage => {
+    const bucket = Math.max(0, Math.min(10, Math.round(ratio * 10)));
+    const key = `${mode}:${bucket}`;
+    const cached = tintedIcons.get(key);
+    if (cached) return cached;
+    const colour = mode === 'error' ? [244, 63, 94] : mode === 'paused' ? [245, 158, 11] : [59, 130, 246];
+    const alpha = mode === 'normal' ? 0.28 + ratio * 0.38 : 0.5;
+    const bitmap = Buffer.from(baseTaskbarIcon.toBitmap());
+    for (let i = 0; i < bitmap.length; i += 4) {
+      if (bitmap[i + 3] === 0) continue;
+      bitmap[i] = Math.round(bitmap[i] * (1 - alpha) + colour[2] * alpha);
+      bitmap[i + 1] = Math.round(bitmap[i + 1] * (1 - alpha) + colour[1] * alpha);
+      bitmap[i + 2] = Math.round(bitmap[i + 2] * (1 - alpha) + colour[0] * alpha);
+    }
+    const size = baseTaskbarIcon.getSize();
+    const image = nativeImage.createFromBitmap(bitmap, { width: size.width, height: size.height });
+    tintedIcons.set(key, image);
+    return image;
+  };
+
+  const pushTaskbar = (
+    key: string,
+    win: BrowserWindow | null | undefined,
+    progress: number,
+    mode: 'normal' | 'indeterminate' | 'paused' | 'error' | 'none',
+  ): void => {
+    if (!win || win.isDestroyed()) return;
+    const now = Date.now();
+    if (mode !== 'none' && now - (taskbarPushed.get(key) ?? 0) < 150) return;
+    taskbarPushed.set(key, now);
+    try {
+      // No Windows bar: the whole taskbar icon is washed with a translucent
+      // colour instead, leaving the underlying artwork visible.
+      win.setProgressBar(-1);
+      if (mode === 'none') {
+        if (!baseTaskbarIcon.isEmpty()) win.setIcon(baseTaskbarIcon);
+        if (key === 'main' && tray && !tray.isDestroyed() && !baseTrayIcon.isEmpty()) tray.setImage(baseTrayIcon);
+        return;
+      }
+      const image =
+        mode === 'indeterminate'
+          ? tintedTaskbarIcon(0.5, 'normal')
+          : tintedTaskbarIcon(Math.min(1, Math.max(0, progress)), mode);
+      // A full wash only; no small overlay badge is ever placed on the icon.
+      win.setIcon(image);
+      if (key === 'main' && tray && !tray.isDestroyed()) tray.setImage(image);
+    } catch {
+      /* the window went away between the check and the call */
+    }
+  };
+  const ratioOf = (jobs: DownloadJob[]): { ratio: number; known: boolean; done: number; total: number } => {
+    const total = jobs.reduce((sum, job) => sum + Math.max(0, job.size), 0);
+    const done = jobs.reduce((sum, job) => sum + Math.max(0, job.downloaded), 0);
+    return { ratio: total > 0 ? Math.min(1, Math.max(0, done / total)) : 0, known: total > 0, done, total };
+  };
+
+  engine.onUpdate((snapshot) => {
+    try {
+      for (const job of snapshot.jobs) {
+        const win = progressWindows.get(job.id);
+        if (!win || win.isDestroyed()) continue;
+        const ratio = job.size > 0 ? Math.min(1, Math.max(0, job.downloaded / job.size)) : 0;
+        if (job.status === 'downloading' || job.status === 'connecting') {
+          pushTaskbar(`job:${job.id}`, win, job.size > 0 ? ratio : 2, job.size > 0 ? 'normal' : 'indeterminate');
+        } else if (job.status === 'paused' || job.status === 'queued') {
+          pushTaskbar(`job:${job.id}`, win, ratio, 'paused');
+        } else if (job.status === 'failed') {
+          pushTaskbar(`job:${job.id}`, win, ratio > 0 ? ratio : 1, 'error');
+        } else if (job.status === 'completed' || job.status === 'canceled') {
+          pushTaskbar(`job:${job.id}`, win, 0, 'none');
+        }
+      }
+
+      // The main taskbar button always carries the overall transfer, even while
+      // a separate progress window is open (possibly hidden in the tray).
+      const active = snapshot.jobs.filter((job) => job.status === 'downloading' || job.status === 'connecting');
+      const paused = snapshot.jobs.filter((job) => job.status === 'paused' || job.status === 'queued');
+      const failed = snapshot.jobs.filter((job) => job.status === 'failed');
+      if (active.length > 0) {
+        const sum = ratioOf(active);
+        pushTaskbar('main', mainWindow, sum.known ? sum.ratio : 2, sum.known ? 'normal' : 'indeterminate');
+      } else if (paused.length > 0) {
+        pushTaskbar('main', mainWindow, ratioOf(paused).ratio, 'paused');
+      } else if (failed.length > 0) {
+        const sum = ratioOf(failed);
+        pushTaskbar('main', mainWindow, sum.done > 0 ? sum.ratio : 1, 'error');
+      } else {
+        pushTaskbar('main', mainWindow, 0, 'none');
+      }
+    } catch (error) {
+      console.error('[mobdi] taskbar progress sync failed:', error);
+    }
+  });
+
   // Keep the tray tooltip reporting live progress while the window is hidden.
   let lastTray = 0;
   engine.onUpdate((snapshot) => {
