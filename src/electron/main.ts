@@ -1678,7 +1678,7 @@ async function boot(): Promise<void> {
     const cached = tintedIcons.get(key);
     if (cached) return cached;
     const colour = mode === 'error' ? [244, 63, 94] : mode === 'paused' ? [245, 158, 11] : [59, 130, 246];
-    const alpha = mode === 'normal' ? 0.14 + ratio * 0.5 : 0.48;
+    const alpha = mode === 'normal' ? 0.28 + ratio * 0.38 : 0.5;
     const bitmap = Buffer.from(baseTaskbarIcon.toBitmap());
     for (let i = 0; i < bitmap.length; i += 4) {
       if (bitmap[i + 3] === 0) continue;
@@ -1708,13 +1708,17 @@ async function boot(): Promise<void> {
       win.setProgressBar(-1);
       if (mode === 'none') {
         if (!baseTaskbarIcon.isEmpty()) win.setIcon(baseTaskbarIcon);
+        win.setOverlayIcon(null, '');
         return;
       }
-      if (mode === 'indeterminate') {
-        win.setIcon(tintedTaskbarIcon(0.5, 'normal'));
-        return;
-      }
-      win.setIcon(tintedTaskbarIcon(Math.min(1, Math.max(0, progress)), mode));
+      const image =
+        mode === 'indeterminate'
+          ? tintedTaskbarIcon(0.5, 'normal')
+          : tintedTaskbarIcon(Math.min(1, Math.max(0, progress)), mode);
+      // Windows pins use the shortcut icon, so a window-icon change is not
+      // always visible there; the overlay badge always is.
+      win.setIcon(image);
+      win.setOverlayIcon(image, `Mobdi — ${mode}`);
     } catch {
       /* the window went away between the check and the call */
     }
@@ -1742,11 +1746,11 @@ async function boot(): Promise<void> {
         }
       }
 
-      // Jobs without their own progress window aggregate on the main window.
-      const others = snapshot.jobs.filter((job) => !progressWindows.has(job.id));
-      const active = others.filter((job) => job.status === 'downloading' || job.status === 'connecting');
-      const paused = others.filter((job) => job.status === 'paused' || job.status === 'queued');
-      const failed = others.filter((job) => job.status === 'failed');
+      // The main taskbar button always carries the overall transfer, even while
+      // a separate progress window is open (possibly hidden in the tray).
+      const active = snapshot.jobs.filter((job) => job.status === 'downloading' || job.status === 'connecting');
+      const paused = snapshot.jobs.filter((job) => job.status === 'paused' || job.status === 'queued');
+      const failed = snapshot.jobs.filter((job) => job.status === 'failed');
       if (active.length > 0) {
         const sum = ratioOf(active);
         pushTaskbar('main', mainWindow, sum.known ? sum.ratio : 2, sum.known ? 'normal' : 'indeterminate');
