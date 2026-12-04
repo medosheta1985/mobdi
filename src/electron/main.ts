@@ -1664,6 +1664,71 @@ async function boot(): Promise<void> {
     }
   });
 
+  // ---------------------------------------------------------- taskbar progress
+  // Every active download window, and the main window when no separate progress
+  // window is open, mirrors its transfer on the Windows taskbar.
+  const taskbarPushed = new Map<string, number>();
+  const pushTaskbar = (
+    key: string,
+    win: BrowserWindow | null | undefined,
+    progress: number,
+    mode: 'normal' | 'indeterminate' | 'paused' | 'error' | 'none',
+  ): void => {
+    if (!win || win.isDestroyed()) return;
+    const now = Date.now();
+    if (mode !== 'none' && now - (taskbarPushed.get(key) ?? 0) < 150) return;
+    taskbarPushed.set(key, now);
+    try {
+      if (mode === 'none') win.setProgressBar(-1);
+      else win.setProgressBar(progress, { mode });
+    } catch {
+      /* the window went away between the check and the call */
+    }
+  };
+  const ratioOf = (jobs: DownloadJob[]): { ratio: number; known: boolean; done: number; total: number } => {
+    const total = jobs.reduce((sum, job) => sum + Math.max(0, job.size), 0);
+    const done = jobs.reduce((sum, job) => sum + Math.max(0, job.downloaded), 0);
+    return { ratio: total > 0 ? Math.min(1, Math.max(0, done / total)) : 0, known: total > 0, done, total };
+  };
+
+  engine.onUpdate((snapshot) => {
+    try {
+      for (const job of snapshot.jobs) {
+        const win = progressWindows.get(job.id);
+        if (!win || win.isDestroyed()) continue;
+        const ratio = job.size > 0 ? Math.min(1, Math.max(0, job.downloaded / job.size)) : 0;
+        if (job.status === 'downloading' || job.status === 'connecting') {
+          pushTaskbar(`job:${job.id}`, win, job.size > 0 ? ratio : 2, job.size > 0 ? 'normal' : 'indeterminate');
+        } else if (job.status === 'paused' || job.status === 'queued') {
+          pushTaskbar(`job:${job.id}`, win, ratio, 'paused');
+        } else if (job.status === 'failed') {
+          pushTaskbar(`job:${job.id}`, win, ratio > 0 ? ratio : 1, 'error');
+        } else if (job.status === 'completed' || job.status === 'canceled') {
+          pushTaskbar(`job:${job.id}`, win, 0, 'none');
+        }
+      }
+
+      // Jobs without their own progress window aggregate on the main window.
+      const others = snapshot.jobs.filter((job) => !progressWindows.has(job.id));
+      const active = others.filter((job) => job.status === 'downloading' || job.status === 'connecting');
+      const paused = others.filter((job) => job.status === 'paused' || job.status === 'queued');
+      const failed = others.filter((job) => job.status === 'failed');
+      if (active.length > 0) {
+        const sum = ratioOf(active);
+        pushTaskbar('main', mainWindow, sum.known ? sum.ratio : 2, sum.known ? 'normal' : 'indeterminate');
+      } else if (paused.length > 0) {
+        pushTaskbar('main', mainWindow, ratioOf(paused).ratio, 'paused');
+      } else if (failed.length > 0) {
+        const sum = ratioOf(failed);
+        pushTaskbar('main', mainWindow, sum.done > 0 ? sum.ratio : 1, 'error');
+      } else {
+        pushTaskbar('main', mainWindow, 0, 'none');
+      }
+    } catch (error) {
+      console.error('[mobdi] taskbar progress sync failed:', error);
+    }
+  });
+
   // Keep the tray tooltip reporting live progress while the window is hidden.
   let lastTray = 0;
   engine.onUpdate((snapshot) => {
